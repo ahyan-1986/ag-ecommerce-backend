@@ -152,20 +152,32 @@ func (s *walletService) SumLifetimePointsEarned(userID uuid.UUID) (float64, erro
 	return s.walletRepo.SumLifetimePointsEarned(userID)
 }
 
-// ── Redeem Rewards / Withdrawals (Aameba origin/dev flow) ───────────────────
+// ── Redeem Rewards / Withdrawals (AG Compensation Plan Page 9) ───────────────
+// Standard min withdrawal: RM 100 (RM 0 fee).
+// Below RM 100: flat RM 2.50 admin fee per transaction.
+// Cutoff: Before / Every Sunday Before 11:59:59 PM -> Payout: Every Wednesday.
 
-func (s *walletService) getWithdrawalConfig() (minAmt float64, feeRate float64) {
-	minAmt = 50.0
-	feeRate = 0.0
+func (s *walletService) getWithdrawalConfig() (minAmt float64, belowMinFee float64) {
+	minAmt = 100.0
+	belowMinFee = 2.50
 	if s.affiliateRepo != nil {
 		if cfg, err := s.affiliateRepo.GetSettings(); err == nil && cfg != nil {
 			if cfg.MinPayoutAmt > 0 {
 				minAmt = cfg.MinPayoutAmt
 			}
-			feeRate = cfg.WithdrawalFeeRate
+			if cfg.WithdrawalBelowMinFee >= 0 {
+				belowMinFee = cfg.WithdrawalBelowMinFee
+			}
 		}
 	}
 	return
+}
+
+func (s *walletService) computeWithdrawalFee(amount, minAmt, belowMinFee float64) float64 {
+	if amount > 0 && amount < minAmt {
+		return math.Round(belowMinFee*100) / 100
+	}
+	return 0.0
 }
 
 func (s *walletService) GetWithdrawalInfo(userID uuid.UUID) (*domain.WithdrawalInfoResponse, error) {
@@ -178,13 +190,13 @@ func (s *walletService) GetWithdrawalInfo(userID uuid.UUID) (*domain.WithdrawalI
 	if wallet != nil {
 		avail = math.Round(wallet.PointsBalance*100) / 100
 	}
-	minAmt, feeRate := s.getWithdrawalConfig()
+	minAmt, belowMinFee := s.getWithdrawalConfig()
 
 	eligible := true
 	reason := ""
 	if strings.TrimSpace(user.BankName) == "" || strings.TrimSpace(user.BankAccountNo) == "" || strings.TrimSpace(user.PayeeName) == "" {
 		eligible = false
-		reason = "Please complete your Bank Account & Payee Details in My Profile before redeeming rewards."
+		reason = "Please complete your Bank Account & Payee Details in My Profile before requesting a withdrawal."
 	}
 
 	return &domain.WithdrawalInfoResponse{
@@ -192,7 +204,10 @@ func (s *walletService) GetWithdrawalInfo(userID uuid.UUID) (*domain.WithdrawalI
 		IneligibleReason: reason,
 		AvailablePoints:  avail,
 		MinAmount:        minAmt,
-		FeeRate:          feeRate,
+		FeeRate:          0,
+		BelowMinFee:      belowMinFee,
+		CutoffSchedule:   "Every Sunday before 11:59:59 PM",
+		PayoutSchedule:   "Every Wednesday",
 		BankName:         user.BankName,
 		BankAccountNo:    user.BankAccountNo,
 		PayeeName:        user.PayeeName,
@@ -201,15 +216,15 @@ func (s *walletService) GetWithdrawalInfo(userID uuid.UUID) (*domain.WithdrawalI
 }
 
 func (s *walletService) QuoteWithdrawal(amount float64) (*domain.WithdrawalQuoteResponse, error) {
-	_, feeRate := s.getWithdrawalConfig()
-	fee := math.Round((amount*(feeRate/100.0))*100) / 100
+	minAmt, belowMinFee := s.getWithdrawalConfig()
+	fee := s.computeWithdrawalFee(amount, minAmt, belowMinFee)
 	net := math.Round((amount-fee)*100) / 100
 	if net < 0 {
 		net = 0
 	}
 	return &domain.WithdrawalQuoteResponse{
 		Amount:    math.Round(amount*100) / 100,
-		FeeRate:   feeRate,
+		FeeRate:   0,
 		FeeAmount: fee,
 		NetAmount: net,
 		Currency:  "MYR",
@@ -222,7 +237,7 @@ func (s *walletService) CreateWithdrawal(userID uuid.UUID, req domain.CreateWith
 		return nil, errors.New("user not found")
 	}
 
-	// Verify password (Aameba origin/dev requires password confirmation)
+	// Verify password before withdrawal
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		return nil, errors.New("incorrect account password")
 	}
@@ -231,12 +246,12 @@ func (s *walletService) CreateWithdrawal(userID uuid.UUID, req domain.CreateWith
 		return nil, errors.New("bank account details incomplete; please update My Profile first")
 	}
 
-	minAmt, feeRate := s.getWithdrawalConfig()
-	if req.Amount < minAmt {
-		return nil, fmt.Errorf("minimum redemption amount is %.2f points", minAmt)
+	minAmt, belowMinFee := s.getWithdrawalConfig()
+	if req.Amount <= belowMinFee {
+		return nil, fmt.Errorf("withdrawal amount must be greater than RM %.2f admin fee", belowMinFee)
 	}
 
-	fee := math.Round((req.Amount*(feeRate/100.0))*100) / 100
+	fee := s.computeWithdrawalFee(req.Amount, minAmt, belowMinFee)
 	net := math.Round((req.Amount-fee)*100) / 100
 	receiptNo := fmt.Sprintf("WD-%s-%s", time.Now().Format("200601"), strings.ToUpper(uuid.New().String()[:6]))
 

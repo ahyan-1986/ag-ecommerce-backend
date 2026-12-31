@@ -95,7 +95,7 @@ func SeedDefaults(db *gorm.DB) error {
 	hashBytes, _ := bcrypt.GenerateFromPassword([]byte("Password123"), bcrypt.DefaultCost)
 	passHash := string(hashBytes)
 
-	// 1. Seed Admin + 4-Tier MLM Demo Hierarchy (S3 -> S2 -> S1 -> M)
+	// 1. Seed Admin + 3-Tier AG MLM Demo Hierarchy (BA -> BP -> BP -> M)
 	var adminCount int64
 	db.Model(&domain.User{}).Where("email = ?", "admin@ascendgroup.my").Count(&adminCount)
 	if adminCount == 0 {
@@ -112,8 +112,8 @@ func SeedDefaults(db *gorm.DB) error {
 				EmailVerified: true,
 				ReferralCode:  "ASCENDHQ",
 				MemberCode:    "AG00001",
-				MemberRank:    domain.RankThreeStar,
-				HighestRank:   domain.RankThreeStar,
+				MemberRank:    domain.RankBrandAmbassador,
+				HighestRank:   domain.RankBrandAmbassador,
 				Country:       "Malaysia",
 			},
 			{
@@ -128,8 +128,8 @@ func SeedDefaults(db *gorm.DB) error {
 				EmailVerified:  true,
 				ReferralCode:   "ELENA888",
 				MemberCode:     "AG10001",
-				MemberRank:     domain.RankThreeStar,
-				HighestRank:    domain.RankThreeStar,
+				MemberRank:     domain.RankBrandAmbassador,
+				HighestRank:    domain.RankBrandAmbassador,
 				ReferredByCode: "ASCENDHQ",
 				ReferredByID:   &systemAdminID,
 				BankName:       "Maybank Berhad",
@@ -154,8 +154,8 @@ func SeedDefaults(db *gorm.DB) error {
 				EmailVerified:  true,
 				ReferralCode:   "SARAH222",
 				MemberCode:     "AG10002",
-				MemberRank:     domain.RankTwoStar,
-				HighestRank:    domain.RankTwoStar,
+				MemberRank:     domain.RankBrandPartner,
+				HighestRank:    domain.RankBrandPartner,
 				ReferredByCode: "ELENA888",
 				ReferredByID:   &leaderID,
 				BankName:       "CIMB Bank",
@@ -180,8 +180,8 @@ func SeedDefaults(db *gorm.DB) error {
 				EmailVerified:  true,
 				ReferralCode:   "JASON111",
 				MemberCode:     "AG10003",
-				MemberRank:     domain.RankOneStar,
-				HighestRank:    domain.RankOneStar,
+				MemberRank:     domain.RankBrandPartner,
+				HighestRank:    domain.RankBrandPartner,
 				ReferredByCode: "SARAH222",
 				ReferredByID:   &sarahID,
 				BankName:       "Public Bank",
@@ -225,7 +225,7 @@ func SeedDefaults(db *gorm.DB) error {
 			db.Create(&u)
 		}
 
-		// Seed Wallets + Sample Loyalty Activities for demo accounts
+		// Seed Wallets + Sample AG Incentive Activities for demo accounts
 		leaderWallet := domain.Wallet{ID: uuid.New(), UserID: leaderID, PointsBalance: 2480.50}
 		sarahWallet := domain.Wallet{ID: uuid.New(), UserID: sarahID, PointsBalance: 1120.00}
 		jasonWallet := domain.Wallet{ID: uuid.New(), UserID: jasonID, PointsBalance: 540.00}
@@ -234,11 +234,11 @@ func SeedDefaults(db *gorm.DB) error {
 			db.Create(&w)
 		}
 		sampleTxs := []domain.WalletTransaction{
-			{WalletID: leaderWallet.ID, UserID: leaderID, Amount: 645.00, BalanceType: "POINTS", Type: "leadership_bonus", RefID: "AG-202611-DEMO01", OrderNo: "AG-202611-DEMO01", Description: "Leadership Bonus (LRB S3 15%) · Order AG-202611-DEMO01 (Maya Chong)"},
-			{WalletID: leaderWallet.ID, UserID: leaderID, Amount: 1200.00, BalanceType: "POINTS", Type: "rebate_bonus", RefID: "AG-202611-DEMO02", OrderNo: "AG-202611-DEMO02", Description: "Sponsor Rebate Bonus (L1) · Order AG-202611-DEMO02 (Sarah Lim)"},
-			{WalletID: leaderWallet.ID, UserID: leaderID, Amount: 635.50, BalanceType: "POINTS", Type: "rebate_bonus", RefID: "AG-202611-DEMO03", OrderNo: "AG-202611-DEMO03", Description: "Self Rebate Bonus (RB) · Order AG-202611-DEMO03"},
-			{WalletID: mayaWallet.ID, UserID: mayaID, Amount: 165.00, BalanceType: "POINTS", Type: "rebate_bonus", RefID: "AG-202611-DEMO01", OrderNo: "AG-202611-DEMO01", Description: "Self Rebate Bonus (RB) · Order AG-202611-DEMO01"},
-			{WalletID: mayaWallet.ID, UserID: mayaID, Amount: 120.00, BalanceType: "POINTS", Type: "rebate_bonus", RefID: "AG-202611-DEMO04", OrderNo: "AG-202611-DEMO04", Description: "Sponsor Rebate Bonus (L1) · Order AG-202611-DEMO04 (Chloe Ng)"},
+			{WalletID: leaderWallet.ID, UserID: leaderID, Amount: 430.50, BalanceType: "POINTS", Type: "ba_incentive", RefID: "AG-MONTHLY-202611", OrderNo: "AG-MONTHLY-202611", Description: "Brand Ambassador Incentive (3% Breakaway Group PV) · 2026-11"},
+			{WalletID: leaderWallet.ID, UserID: leaderID, Amount: 284.50, BalanceType: "POINTS", Type: "team_perf_bonus", RefID: "AG-MONTHLY-202611", OrderNo: "AG-MONTHLY-202611", Description: "Team Performance Incentive (Gen 1 5% + Gen 2 10%) · 2026-11"},
+			{WalletID: leaderWallet.ID, UserID: leaderID, Amount: 141.00, BalanceType: "POINTS", Type: "introducer_bonus", RefID: "AG-202611-DEMO02", OrderNo: "AG-202611-DEMO02", Description: "Introducer Incentive (5% Differential) · Brand Partner Package"},
+			{WalletID: mayaWallet.ID, UserID: mayaID, Amount: 141.00, BalanceType: "POINTS", Type: "introducer_bonus", RefID: "AG-202611-DEMO01", OrderNo: "AG-202611-DEMO01", Description: "Introducer Incentive (5% Member Rate) · Brand Partner Package"},
+			{WalletID: mayaWallet.ID, UserID: mayaID, Amount: 56.40, BalanceType: "POINTS", Type: "repurchase_bonus", RefID: "AG-202611-DEMO04", OrderNo: "AG-202611-DEMO04", Description: "Personal Rebate / Repurchase Incentive (5%) · 6-Bottle Package"},
 		}
 		for _, tx := range sampleTxs {
 			db.Create(&tx)
@@ -258,29 +258,55 @@ func SeedDefaults(db *gorm.DB) error {
 			PayeeName:     "ELENA TAN MEI LING",
 			PayeeIDNo:     "900412-14-5522",
 			Status:        "approved",
-			AdminRemark:   "Payout transferred via DuitNow",
+			AdminRemark:   "Wednesday payout transferred via DuitNow",
 			ReviewedBy:    &systemAdminID,
 			ReviewedAt:    &now,
 		})
 	}
 
-	// 2. Seed Aameba-aligned AffiliateSettings
+	// Migrate any legacy S1/S2 -> BP and S3 -> BA ranks in existing databases
+	db.Model(&domain.User{}).Where("member_rank IN ?", []string{"S1", "S2"}).Update("member_rank", domain.RankBrandPartner)
+	db.Model(&domain.User{}).Where("highest_rank IN ?", []string{"S1", "S2"}).Update("highest_rank", domain.RankBrandPartner)
+	db.Model(&domain.User{}).Where("member_rank = ?", "S3").Update("member_rank", domain.RankBrandAmbassador)
+	db.Model(&domain.User{}).Where("highest_rank = ?", "S3").Update("highest_rank", domain.RankBrandAmbassador)
+
+	// 2. Seed Official AG Compensation Plan AffiliateSettings
 	var count int64
 	db.Model(&domain.AffiliateSettings{}).Count(&count)
 	if count == 0 {
 		db.Create(&domain.AffiliateSettings{
-			CommissionRate:      15.0,
-			MLMLevelRates:       "[15,15,15]",
-			LeadershipRates:     `{"S1":15,"S2":30,"S3":45}`,
-			MLMDepth:            3,
-			OneStarMinDownlines: 10,
-			OneStarMinSpend:     8000.0,
-			TwoStarMinS1Legs:    5,
-			ThreeStarMinS2Legs:  5,
-			MinPayoutAmt:        50.0,
-			WithdrawalFeeRate:   0,
-			IsActive:            true,
+			IntroducerRates:       `{"M":5,"BP":8,"BA":10}`,
+			RepurchaseRates:       `{"M":5,"BP":8,"BA":10}`,
+			TeamPerfGen1Rate:      5.0,
+			TeamPerfGen2Rate:      10.0,
+			BAIncentiveRate:       3.0,
+			BAMentorshipRate:      1.0,
+			BrandPartnerMinPV:     2500.0,
+			BrandAmbassadorMinPV:  10000.0,
+			MonthlyMinPersonalPV:  1.0,
+			DailySettlementDays:   7,
+			MinPayoutAmt:          100.0,
+			WithdrawalBelowMinFee: 2.50,
+			IsActive:              true,
 		})
+	} else {
+		// Ensure upgraded DB rows have AG defaults populated
+		db.Model(&domain.AffiliateSettings{}).
+			Where("introducer_rates = '' OR introducer_rates IS NULL").
+			Updates(map[string]interface{}{
+				"introducer_rates":         `{"M":5,"BP":8,"BA":10}`,
+				"repurchase_rates":         `{"M":5,"BP":8,"BA":10}`,
+				"team_perf_gen1_rate":      5.0,
+				"team_perf_gen2_rate":      10.0,
+				"ba_incentive_rate":        3.0,
+				"ba_mentorship_rate":       1.0,
+				"brand_partner_min_pv":     2500.0,
+				"brand_ambassador_min_pv":  10000.0,
+				"monthly_min_personal_pv":  1.0,
+				"daily_settlement_days":    7,
+				"min_payout_amt":           100.0,
+				"withdrawal_below_min_fee": 2.50,
+			})
 	}
 
 	// 3. Seed Claimable & Welcome Vouchers
@@ -350,13 +376,13 @@ func SeedDefaults(db *gorm.DB) error {
 	if annCount == 0 {
 		anns := []domain.Announcement{
 			{
-				Title:    "Welcome to Ascend Group Loyalty & Circle Rewards!",
-				Content:  "Earn 15% Rebate Points on your own purchases and 15% across 2 referral levels, plus up to 45% Leadership Bonus as you climb from Member to Three Star!",
+				Title:    "Official Ascend Group (AG) Compensation Plan Now Live!",
+				Content:  "Earn 5%–10% Introducer & Repurchase Incentives (credited +7 days), 5%–10% Compressed Team Performance, 3% Brand Ambassador Breakaway Incentive, and 1% Ambassador Mentorship!",
 				IsActive: true,
 			},
 			{
-				Title:    "New Dopamine Superfood Series Now Live",
-				Content:  "Explore our vibrant new Daily Vitality, Glow Collagen, and Gut Harmony blends — every box earns instant BV & Loyalty Points.",
+				Title:    "Single-Order Qualification: Brand Partner (2,500 PV) & Brand Ambassador (10,000 PV)",
+				Content:  "Unlock Brand Partner with our 15+1 Free Bottle Package (RM2,820 / 2,820 PV) or Brand Ambassador with our 54+6 Free Bottle Package (RM10,152 / 10,152 PV)!",
 				IsActive: true,
 			},
 		}
@@ -365,7 +391,7 @@ func SeedDefaults(db *gorm.DB) error {
 		}
 	}
 
-	// 5. Seed Dopamine Ascend Group Products
+	// 5. Seed Official AG Compensation Plan Packages (Page 1 of COMPENSATION PLAN.pdf)
 	var prodCount int64
 	db.Model(&domain.Product{}).Count(&prodCount)
 	if prodCount == 0 {
@@ -375,141 +401,141 @@ func SeedDefaults(db *gorm.DB) error {
 		}{
 			{
 				Product: domain.Product{
-					SKU:         "AG-VIT-SUN",
-					Name:        "Ascend Sunburst Citrus Prebiotic Spark",
-					NameZH:      "Ascend 阳光柑橘益生元活力饮",
-					Description: "Bursting with Sicilian blood orange, yuzu, and 10g natural inulin prebiotic fiber. Ignites gut balance, bright mood, and clean all-day vitality.",
-					Category:    "Daily Vitality",
+					SKU:         "AG-PKG-1B",
+					Name:        "Ascend Vitality Elixir — 1 Bottle (Member Trial)",
+					NameZH:      "Ascend 活力精华饮 — 1瓶装（会员体验装）",
+					Description: "Entry Member package (1 bottle @ RM250). Earns 250 PV & 250 Loyalty Redemption Points with 5% Member Repurchase Rebate.",
+					Category:    "Member Packages",
 					Brand:       "Ascend Group",
 					ImageURL:    "/images/products/ascend-citrus.jpg",
-					Tags:        `["Best Seller", "15% Rebate BV", "Zero Added Sugar", "Halal"]`,
+					Tags:        `["Member", "250 PV", "1 Bottle", "Halal"]`,
 					Status:      domain.ProductStatusPublished,
 					IsFeatured:  true,
 					SortOrder:   1,
 					CreatedBy:   systemAdminID,
 				},
 				Variant: domain.ProductVariant{
-					Name:          "Radiance Box (15 Sachets x 20g)",
-					SKU:           "AG-VIT-SUN-15S",
-					RetailPrice:   128.00,
-					DealerPrice:   98.00,
-					BV:            100.00,
-					PV:            50.00,
+					Name:          "1 Bottle (RM250/bottle · 250 PV)",
+					SKU:           "AG-PKG-1B-250",
+					RetailPrice:   250.00,
+					DealerPrice:   250.00,
+					BV:            250.00,
+					PV:            250.00,
 					StockOnHand:   500,
 					LowStockAlert: 20,
-					Weight:        0.35,
+					Weight:        0.50,
 					IsActive:      true,
 				},
 			},
 			{
 				Product: domain.Product{
-					SKU:         "AG-GLW-BER",
-					Name:        "Ascend Berry Bloom Botanical Collagen",
-					NameZH:      "Ascend 莓果绽放植物胶原饮",
-					Description: "Wild cranberry, acai, and marine tri-peptide botanicals crafted for radiant skin bounce, hormonal harmony, and joyful daily glow.",
-					Category:    "Beauty & Glow",
+					SKU:         "AG-PKG-3B",
+					Name:        "Ascend Berry Bloom — 3 Bottles Value Set",
+					NameZH:      "Ascend 莓果焕采精华 — 3瓶超值套装",
+					Description: "3-bottle Member wellness pack at RM208/bottle (Total RM624). Earns 624 PV & 624 Loyalty Redemption Points.",
+					Category:    "Member Packages",
 					Brand:       "Ascend Group",
 					ImageURL:    "/images/products/ascend-berry.jpg",
-					Tags:        `["Glow Favorite", "High BV", "Botanical", "Halal"]`,
+					Tags:        `["Member", "624 PV", "RM208/Bottle", "Popular"]`,
 					Status:      domain.ProductStatusPublished,
 					IsFeatured:  true,
 					SortOrder:   2,
 					CreatedBy:   systemAdminID,
 				},
 				Variant: domain.ProductVariant{
-					Name:          "Bloom Box (20 Sachets x 15g)",
-					SKU:           "AG-GLW-BER-20S",
-					RetailPrice:   168.00,
-					DealerPrice:   128.00,
-					BV:            140.00,
-					PV:            70.00,
+					Name:          "3 Bottles (RM208/bottle · 624 PV)",
+					SKU:           "AG-PKG-3B-624",
+					RetailPrice:   624.00,
+					DealerPrice:   624.00,
+					BV:            624.00,
+					PV:            624.00,
 					StockOnHand:   420,
 					LowStockAlert: 20,
-					Weight:        0.32,
+					Weight:        1.40,
 					IsActive:      true,
 				},
 			},
 			{
 				Product: domain.Product{
-					SKU:         "AG-GRN-AVO",
-					Name:        "Ascend Emerald Matcha & Avocado Superfood",
-					NameZH:      "Ascend 翡翠抹茶牛油果超级食物饮",
-					Description: "Ceremonial Japanese matcha fused with creamy avocado, organic moringa, and vitamin E for crisp mental focus and cellular nourishment.",
-					Category:    "Superfood Blends",
+					SKU:         "AG-PKG-6B",
+					Name:        "Ascend Emerald Superfood — 6 Bottles Family Set",
+					NameZH:      "Ascend 翡翠超级营养饮 — 6瓶家庭套装",
+					Description: "6-bottle Member value set at our lowest unit rate of RM188/bottle (Total RM1,128). Earns 1,128 PV & 1,128 Loyalty Redemption Points.",
+					Category:    "Member Packages",
 					Brand:       "Ascend Group",
 					ImageURL:    "/images/products/ascend-matcha.jpg",
-					Tags:        `["Superfood", "Clean Energy", "Matcha", "Halal"]`,
+					Tags:        `["Member", "1,128 PV", "RM188/Bottle", "Best Member Value"]`,
 					Status:      domain.ProductStatusPublished,
 					IsFeatured:  true,
 					SortOrder:   3,
 					CreatedBy:   systemAdminID,
 				},
 				Variant: domain.ProductVariant{
-					Name:          "Superfood Box (15 Sachets x 20g)",
-					SKU:           "AG-GRN-AVO-15S",
-					RetailPrice:   148.00,
-					DealerPrice:   112.00,
-					BV:            120.00,
-					PV:            60.00,
+					Name:          "6 Bottles (RM188/bottle · 1,128 PV)",
+					SKU:           "AG-PKG-6B-1128",
+					RetailPrice:   1128.00,
+					DealerPrice:   1128.00,
+					BV:            1128.00,
+					PV:            1128.00,
 					StockOnHand:   380,
 					LowStockAlert: 20,
-					Weight:        0.35,
+					Weight:        2.60,
 					IsActive:      true,
 				},
 			},
 			{
 				Product: domain.Product{
-					SKU:         "AG-GUT-VIO",
-					Name:        "Ascend Violet Sweet Potato Gut Harmony",
-					NameZH:      "Ascend 紫薯花青素肠道平衡饮",
-					Description: "Japanese purple sweet potato rich in anthocyanins and prebiotic fiber for gentle digestion, immune resilience, and family-friendly nutrition.",
-					Category:    "Gut Health",
+					SKU:         "AG-PKG-BP15",
+					Name:        "Brand Partner Package — 15 + 1 Free Bottles",
+					NameZH:      "品牌合伙人套装 (Brand Partner) — 15瓶送1瓶",
+					Description: "Official Brand Partner (BP) single-order qualification pack! 15 bottles @ RM188 + 1 FREE bottle = RM2,820 (2,820 PV ≥ 2,500 PV threshold). Unlocks 8% Introducer/Repurchase & 5%/10% Team Performance!",
+					Category:    "Brand Partner",
 					Brand:       "Ascend Group",
 					ImageURL:    "/images/products/ascend-violet.jpg",
-					Tags:        `["Gut Circle", "Anthocyanin", "Family Favorite"]`,
+					Tags:        `["Brand Partner", "2,820 PV", "15 + 1 FREE", "Unlocks 8% + Team"]`,
 					Status:      domain.ProductStatusPublished,
 					IsFeatured:  true,
 					SortOrder:   4,
 					CreatedBy:   systemAdminID,
 				},
 				Variant: domain.ProductVariant{
-					Name:          "Harmony Box (15 Sachets x 20g)",
-					SKU:           "AG-GUT-VIO-15S",
-					RetailPrice:   138.00,
-					DealerPrice:   105.00,
-					BV:            110.00,
-					PV:            55.00,
-					StockOnHand:   500,
-					LowStockAlert: 20,
-					Weight:        0.35,
+					Name:          "15 + 1 Free Bottles (RM188/bottle · 2,820 PV)",
+					SKU:           "AG-PKG-BP-2820",
+					RetailPrice:   2820.00,
+					DealerPrice:   2820.00,
+					BV:            2820.00,
+					PV:            2820.00,
+					StockOnHand:   300,
+					LowStockAlert: 15,
+					Weight:        6.80,
 					IsActive:      true,
 				},
 			},
 			{
 				Product: domain.Product{
-					SKU:         "AG-BND-STR",
-					Name:        "Ascend Starter Glow & Vitality Bundle (3 Boxes)",
-					NameZH:      "Ascend 活力启航三盒超值套装",
-					Description: "Our signature 3-box Ascend Circle starter kit combining Sunburst Citrus, Berry Bloom, and Emerald Matcha — maximum BV value for fast tier growth!",
-					Category:    "Value Bundles",
+					SKU:         "AG-PKG-BA54",
+					Name:        "Brand Ambassador Package — 54 + 6 Free Bottles",
+					NameZH:      "品牌大使套装 (Brand Ambassador) — 54瓶送6瓶",
+					Description: "Official Brand Ambassador (BA) single-order qualification pack! 54 bottles @ RM188 + 6 FREE bottles = RM10,152 (10,152 PV ≥ 10,000 PV threshold). Unlocks maximum 10% Introducer/Repurchase, 5%/10% Team Performance, 3% BA Incentive & 1% Mentorship!",
+					Category:    "Brand Ambassador",
 					Brand:       "Ascend Group",
 					ImageURL:    "/images/products/ascend-bundle.jpg",
-					Tags:        `["Starter Bundle", "380 BV", "Best Value"]`,
+					Tags:        `["Brand Ambassador", "10,152 PV", "54 + 6 FREE", "Max 10% + 3% + 1%"]`,
 					Status:      domain.ProductStatusPublished,
 					IsFeatured:  true,
 					SortOrder:   5,
 					CreatedBy:   systemAdminID,
 				},
 				Variant: domain.ProductVariant{
-					Name:          "3-Box Starter Bundle (Save RM46)",
-					SKU:           "AG-BND-STR-3X",
-					RetailPrice:   398.00,
-					DealerPrice:   310.00,
-					BV:            380.00,
-					PV:            180.00,
-					StockOnHand:   250,
-					LowStockAlert: 15,
-					Weight:        1.10,
+					Name:          "54 + 6 Free Bottles (RM188/bottle · 10,152 PV)",
+					SKU:           "AG-PKG-BA-10152",
+					RetailPrice:   10152.00,
+					DealerPrice:   10152.00,
+					BV:            10152.00,
+					PV:            10152.00,
+					StockOnHand:   150,
+					LowStockAlert: 10,
+					Weight:        24.00,
 					IsActive:      true,
 				},
 			},

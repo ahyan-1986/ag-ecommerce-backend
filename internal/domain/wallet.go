@@ -69,8 +69,11 @@ type WithdrawalInfoResponse struct {
 	Eligible         bool    `json:"eligible"`
 	IneligibleReason string  `json:"ineligibleReason,omitempty"`
 	AvailablePoints  float64 `json:"availablePoints"`
-	MinAmount        float64 `json:"minAmount"`
+	MinAmount        float64 `json:"minAmount"`        // Standard RM100 (0 fee)
+	BelowMinFee      float64 `json:"belowMinFee"`      // RM2.50 admin fee below RM100
 	FeeRate          float64 `json:"feeRate"`
+	CutoffSchedule   string  `json:"cutoffSchedule"`   // Before / Every Sunday Before 11:59:59 PM
+	PayoutSchedule   string  `json:"payoutSchedule"`   // Every Wednesday
 	BankName         string  `json:"bankName"`
 	BankAccountNo    string  `json:"bankAccountNo"`
 	PayeeName        string  `json:"payeeName"`

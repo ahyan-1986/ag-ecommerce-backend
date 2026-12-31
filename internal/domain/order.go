@@ -51,6 +51,8 @@ type Order struct {
 	PointsDiscount  float64 `gorm:"type:numeric(12,2);not null;default:0" json:"pointsDiscount"`
 	TotalAmount     float64 `gorm:"type:numeric(12,2);not null;default:0" json:"totalAmount"`
 	TotalBV         float64 `gorm:"type:numeric(12,2);not null;default:0" json:"totalBv"`
+	TotalPV         float64 `gorm:"type:numeric(12,2);not null;default:0" json:"totalPv"`
+	IsFirstOrder    bool    `gorm:"not null;default:false" json:"isFirstOrder"`
 	GuestPointsHeld float64 `gorm:"type:numeric(12,2);not null;default:0" json:"guestPointsHeld"`
 	GuestPointsPaid bool    `gorm:"not null;default:false" json:"guestPointsPaid"`
 	Currency        string  `gorm:"type:varchar(10);not null;default:'MYR'" json:"currency"`
@@ -99,6 +101,7 @@ type OrderItem struct {
 	UnitPrice   float64   `gorm:"type:numeric(12,2);not null" json:"unitPrice"`
 	TotalPrice  float64   `gorm:"type:numeric(12,2);not null" json:"totalPrice"`
 	BV          float64   `gorm:"type:numeric(12,2);not null;default:0" json:"bv"`
+	PV          float64   `gorm:"type:numeric(12,2);not null;default:0" json:"pv"`
 	IsFreeGift  bool      `gorm:"not null;default:false" json:"isFreeGift"`
 	CreatedAt   time.Time `gorm:"autoCreateTime" json:"createdAt"`
 }

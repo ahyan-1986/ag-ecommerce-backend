@@ -17,41 +17,48 @@ const (
 	RoleCustomer   UserRole = "customer"
 )
 
-// MemberRank defines the 4-tier Aameba MLM rank ladder: M -> S1 -> S2 -> S3.
+// MemberRank defines the official 3-tier Ascend Group (AG) Compensation Plan rank ladder:
+// M (Member: 0-2,499 PV) -> BP (Brand Partner: >=2,500 PV single order) -> BA (Brand Ambassador: >=10,000 PV single order).
 type MemberRank string
 
 const (
-	RankMember    MemberRank = "M"
-	RankOneStar   MemberRank = "S1"
-	RankTwoStar   MemberRank = "S2"
-	RankThreeStar MemberRank = "S3"
+	RankMember          MemberRank = "M"
+	RankBrandPartner    MemberRank = "BP"
+	RankBrandAmbassador MemberRank = "BA"
 )
 
-func (r MemberRank) Ordinal() int {
+func NormalizeRank(r MemberRank) MemberRank {
 	switch r {
+	case RankBrandAmbassador, "S3":
+		return RankBrandAmbassador
+	case RankBrandPartner, "S1", "S2":
+		return RankBrandPartner
+	default:
+		return RankMember
+	}
+}
+
+func (r MemberRank) Ordinal() int {
+	switch NormalizeRank(r) {
 	case RankMember:
 		return 1
-	case RankOneStar:
+	case RankBrandPartner:
 		return 2
-	case RankTwoStar:
+	case RankBrandAmbassador:
 		return 3
-	case RankThreeStar:
-		return 4
 	default:
-		return 0
+		return 1
 	}
 }
 
 func (r MemberRank) Label() string {
-	switch r {
+	switch NormalizeRank(r) {
 	case RankMember:
 		return "Member"
-	case RankOneStar:
-		return "One Star"
-	case RankTwoStar:
-		return "Two Star"
-	case RankThreeStar:
-		return "Three Star"
+	case RankBrandPartner:
+		return "Brand Partner"
+	case RankBrandAmbassador:
+		return "Brand Ambassador"
 	default:
 		return "Member"
 	}

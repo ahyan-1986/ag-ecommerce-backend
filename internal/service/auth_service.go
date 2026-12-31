@@ -55,13 +55,17 @@ func (s *authService) Register(req domain.RegisterRequest) (*domain.AuthResponse
 		return nil, err
 	}
 
-	// Resolve referrer
+	// Resolve referrer (Page 9: optional; accepts referrer's mobile phone number, Member ID, or Referral Code;
+	// if entered manually, MUST verify that it exists).
 	var referredByID *uuid.UUID
-	if req.ReferralCode != "" {
-		referrer, err := s.userRepo.FindByReferralCode(req.ReferralCode)
-		if err == nil {
-			referredByID = &referrer.ID
+	referredByCode := ""
+	if strings.TrimSpace(req.ReferralCode) != "" {
+		referrer, err := s.userRepo.FindByReferralCode(strings.TrimSpace(req.ReferralCode))
+		if err != nil || referrer == nil {
+			return nil, errors.New("invalid referral code: referrer mobile phone number or Member ID not found")
 		}
+		referredByID = &referrer.ID
+		referredByCode = referrer.ReferralCode
 	}
 
 	// Generate email verify token
@@ -80,7 +84,7 @@ func (s *authService) Register(req domain.RegisterRequest) (*domain.AuthResponse
 		MemberCode:        "AG" + refCode[:6],
 		MemberRank:        domain.RankMember,
 		HighestRank:       domain.RankMember,
-		ReferredByCode:    req.ReferralCode,
+		ReferredByCode:    referredByCode,
 		ReferredByID:      referredByID,
 		CompanyName:       req.CompanyName,
 		SSMNumber:         req.SSMNumber,
@@ -267,12 +271,9 @@ func generateReferralCode() string {
 }
 
 func toPublicProfile(u *domain.User) domain.UserPublicProfile {
-	rank := u.HighestRank
-	if rank == "" {
-		rank = u.MemberRank
-	}
-	if rank == "" {
-		rank = domain.RankMember
+	rank := domain.NormalizeRank(u.HighestRank)
+	if u.HighestRank == "" {
+		rank = domain.NormalizeRank(u.MemberRank)
 	}
 	return domain.UserPublicProfile{
 		ID:             u.ID,

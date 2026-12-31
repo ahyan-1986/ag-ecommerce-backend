@@ -19,17 +19,19 @@ func (r *affiliateRepository) GetSettings() (*domain.AffiliateSettings, error) {
 	err := r.db.First(&s).Error
 	if err == gorm.ErrRecordNotFound {
 		s = domain.AffiliateSettings{
-			CommissionRate:      15.0,
-			MLMLevelRates:       "[15,15,15]",
-			LeadershipRates:     `{"S1":15,"S2":30,"S3":45}`,
-			MLMDepth:            3,
-			OneStarMinDownlines: 10,
-			OneStarMinSpend:     8000,
-			TwoStarMinS1Legs:    5,
-			ThreeStarMinS2Legs:  5,
-			MinPayoutAmt:        50.0,
-			WithdrawalFeeRate:   0,
-			IsActive:            true,
+			IntroducerRates:       `{"M":5,"BP":8,"BA":10}`,
+			RepurchaseRates:       `{"M":5,"BP":8,"BA":10}`,
+			TeamPerfGen1Rate:      5.0,
+			TeamPerfGen2Rate:      10.0,
+			BAIncentiveRate:       3.0,
+			BAMentorshipRate:      1.0,
+			BrandPartnerMinPV:     2500.0,
+			BrandAmbassadorMinPV:  10000.0,
+			MonthlyMinPersonalPV:  1.0,
+			DailySettlementDays:   7,
+			MinPayoutAmt:          100.0,
+			WithdrawalBelowMinFee: 2.50,
+			IsActive:              true,
 		}
 		r.db.Create(&s)
 		return &s, nil
@@ -183,10 +185,7 @@ func (r *affiliateRepository) GetDownlineFlat(rootID uuid.UUID, maxDepth int) ([
 		if err != nil {
 			continue
 		}
-		rank := domain.MemberRank(rw.MemberRank)
-		if rank == "" {
-			rank = domain.RankMember
-		}
+		rank := domain.NormalizeRank(domain.MemberRank(rw.MemberRank))
 		node := domain.MLMFlatNode{
 			UserID:       uid,
 			MemberCode:   rw.MemberCode,
@@ -293,10 +292,7 @@ func (r *affiliateRepository) GetDirectDownlinePurchases(sponsorID uuid.UUID) ([
 		if err != nil {
 			continue
 		}
-		rank := domain.MemberRank(rw.MemberRank)
-		if rank == "" {
-			rank = domain.RankMember
-		}
+		rank := domain.NormalizeRank(domain.MemberRank(rw.MemberRank))
 		res = append(res, domain.DirectDownlinePurchase{
 			UserID:     uid,
 			MemberCode: rw.MemberCode,

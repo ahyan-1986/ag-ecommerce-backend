@@ -2,6 +2,7 @@ package repository
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/ahyan-1986/ag-ecommerce-backend/internal/domain"
 	"github.com/google/uuid"
@@ -42,9 +43,20 @@ func (r *userRepository) FindByPhone(phone string) (*domain.User, error) {
 	return &u, nil
 }
 
+// FindByReferralCode resolves a referrer by Referral Code, Member ID, or registered mobile phone number
+// per AG Compensation Plan Page 9 registration rules.
 func (r *userRepository) FindByReferralCode(code string) (*domain.User, error) {
+	trimmed := strings.TrimSpace(code)
+	if trimmed == "" {
+		return nil, gorm.ErrRecordNotFound
+	}
+	digits := strings.NewReplacer(" ", "", "-", "", "+", "").Replace(trimmed)
 	var u domain.User
-	if err := r.db.First(&u, "referral_code = ?", code).Error; err != nil {
+	err := r.db.Where(
+		"UPPER(referral_code) = UPPER(?) OR UPPER(member_code) = UPPER(?) OR phone = ? OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?",
+		trimmed, trimmed, trimmed, digits,
+	).First(&u).Error
+	if err != nil {
 		return nil, err
 	}
 	return &u, nil

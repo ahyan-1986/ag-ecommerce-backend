@@ -156,6 +156,15 @@ func (s *orderService) CaptureStripePayment(userID uuid.UUID, orderNo, sessionID
 		return nil, err
 	}
 
+	// Evaluate AG single-order rank qualification (BP >= 2,500 PV, BA >= 10,000 PV)
+	if s.affiliateSvc != nil && order.BuyerType == "M" {
+		orderPV := order.TotalPV
+		if orderPV <= 0 {
+			orderPV = order.TotalBV
+		}
+		_ = s.affiliateSvc.EvaluateSingleOrderRankUpgrade(order.UserID, orderPV, order.OrderNo)
+	}
+
 	// Send receipt asynchronously
 	s.sendReceiptAsync(order)
 
@@ -185,9 +194,10 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 		return nil, "", errors.New("cart is empty")
 	}
 
-	// Calculate prices and BV using role-based pricing
+	// Calculate prices, BV, and PV using role-based pricing
 	var subTotal float64
 	var totalBV float64
+	var totalPV float64
 	orderItems := make([]domain.OrderItem, 0, len(cartItems))
 	for _, ci := range cartItems {
 		if ci.Variant == nil {
@@ -211,6 +221,13 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 		lineBV := itemBV * float64(ci.Quantity)
 		totalBV += lineBV
 
+		itemPV := ci.Variant.PV
+		if itemPV <= 0 {
+			itemPV = itemBV
+		}
+		linePV := itemPV * float64(ci.Quantity)
+		totalPV += linePV
+
 		// Fetch product info for snapshot
 		product, _ := s.productRepo.FindByID(ci.Variant.ProductID)
 		productName := ""
@@ -229,6 +246,7 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 			UnitPrice:   unitPrice,
 			TotalPrice:  lineTotal,
 			BV:          lineBV,
+			PV:          linePV,
 		})
 	}
 
@@ -314,6 +332,17 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 		country = "Malaysia"
 	}
 
+	// Determine if this is the buyer's initial purchase (Page 2 Introducer vs Page 3 Repurchase)
+	isFirstOrder := true
+	prevOrders, _, _ := s.orderRepo.FindByUserID(userID, 1, 50)
+	for _, po := range prevOrders {
+		if po.Status == domain.OrderStatusPaid || po.Status == domain.OrderStatusProcessing ||
+			po.Status == domain.OrderStatusShipped || po.Status == domain.OrderStatusDelivered {
+			isFirstOrder = false
+			break
+		}
+	}
+
 	orderNo := generateOrderNo()
 	order := &domain.Order{
 		OrderNo:          orderNo,
@@ -328,6 +357,8 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 		PointsDiscount:   pointsDiscount,
 		TotalAmount:      totalAmount,
 		TotalBV:          totalBV,
+		TotalPV:          totalPV,
+		IsFirstOrder:     isFirstOrder,
 		Currency:         "MYR",
 		VoucherCode:      req.VoucherCode,
 		VoucherID:        voucherID,
@@ -405,9 +436,11 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 	// Clear cart
 	s.orderRepo.ClearCart(userID)
 
-	// Aameba origin/dev batch flow: order stays affiliate_earned=false until Admin runs
-	// Daily Bonus Process (Calculate -> Observe -> Confirm & Credit Wallets), preventing double payout.
-	// Refresh sponsor rank eligibility on settled orders if applicable.
+	// Official AG Plan Page 1: Single-order PV rank qualification (BP >= 2,500 PV, BA >= 10,000 PV).
+	// Commissions remain affiliate_earned=false until Admin runs Daily (+7d) / Monthly (5th) Bonus Process.
+	if order.Status == domain.OrderStatusPaid && s.affiliateSvc != nil {
+		_ = s.affiliateSvc.EvaluateSingleOrderRankUpgrade(userID, order.TotalPV, order.OrderNo)
+	}
 
 	// Send order confirmation email
 	if s.emailSvc != nil {
@@ -489,6 +522,15 @@ func (s *orderService) ConfirmStripePayment(sessionID string) error {
 	order.PaidAt = &now
 	if err := s.orderRepo.Update(order); err != nil {
 		return err
+	}
+
+	// Evaluate AG single-order rank qualification (BP >= 2,500 PV, BA >= 10,000 PV)
+	if s.affiliateSvc != nil && order.BuyerType == "M" {
+		orderPV := order.TotalPV
+		if orderPV <= 0 {
+			orderPV = order.TotalBV
+		}
+		_ = s.affiliateSvc.EvaluateSingleOrderRankUpgrade(order.UserID, orderPV, order.OrderNo)
 	}
 
 	// Reload order with full details for receipt generation
@@ -703,6 +745,7 @@ func (s *orderService) GuestCheckout(req domain.GuestCheckoutRequest) (*domain.O
 	}
 	var subTotal float64
 	var totalBV float64
+	var totalPV float64
 	orderItems := make([]domain.OrderItem, 0, len(req.Items))
 	for _, it := range req.Items {
 		v, err := s.productRepo.FindVariantByID(it.VariantID)
@@ -720,6 +763,12 @@ func (s *orderService) GuestCheckout(req domain.GuestCheckoutRequest) (*domain.O
 		}
 		lineBV := bv * float64(it.Quantity)
 		totalBV += lineBV
+		pv := v.PV
+		if pv <= 0 {
+			pv = bv
+		}
+		linePV := pv * float64(it.Quantity)
+		totalPV += linePV
 		prod, _ := s.productRepo.FindByID(v.ProductID)
 		prodName := ""
 		if prod != nil {
@@ -736,6 +785,7 @@ func (s *orderService) GuestCheckout(req domain.GuestCheckoutRequest) (*domain.O
 			UnitPrice:   v.RetailPrice,
 			TotalPrice:  lineTotal,
 			BV:          lineBV,
+			PV:          linePV,
 		})
 	}
 
@@ -743,8 +793,8 @@ func (s *orderService) GuestCheckout(req domain.GuestCheckoutRequest) (*domain.O
 	if country == "" {
 		country = "Malaysia"
 	}
-	// Aameba GuestRebate: freeze 15% self-rebate on guest_points_held until guest registers
-	guestHeld := round2(totalBV * 0.15)
+	// Hold 5% Member-tier rebate points for guest until registration
+	guestHeld := round2(totalPV * 0.05)
 	now := time.Now()
 	systemGuestOwner := uuid.MustParse("00000000-0000-0000-0000-000000000001")
 
@@ -761,6 +811,8 @@ func (s *orderService) GuestCheckout(req domain.GuestCheckoutRequest) (*domain.O
 		SubTotal:         subTotal,
 		TotalAmount:      subTotal,
 		TotalBV:          totalBV,
+		TotalPV:          totalPV,
+		IsFirstOrder:     true,
 		GuestPointsHeld:  guestHeld,
 		Currency:         "MYR",
 		PaymentMethod:    req.PaymentMethod,
