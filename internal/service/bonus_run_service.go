@@ -747,3 +747,73 @@ func (s *bonusRunService) ListMyBonusStatements(userID uuid.UUID, page, pageSize
 	err := q.Order("stmt_date DESC, created_at DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&items).Error
 	return items, total, err
 }
+
+func (s *bonusRunService) GetBonusStatementDetail(recordID uuid.UUID, requesterID uuid.UUID, isAdmin bool) (*domain.BonusStatementDetailResponse, error) {
+	var rec domain.BonusDailyRecord
+	if err := s.db.First(&rec, "id = ?", recordID).Error; err != nil {
+		return nil, errors.New("bonus statement not found")
+	}
+	if !isAdmin && rec.UserID != requesterID {
+		return nil, errors.New("access denied")
+	}
+	var run domain.BonusRun
+	_ = s.db.First(&run, "id = ?", rec.BonusRunID).Error
+
+	runTag := fmt.Sprintf("%%[RUN:%s:%s]%%", rec.RunType, rec.StmtDate)
+	var commissions []domain.AffiliateCommission
+	s.db.Preload("Referrer").Preload("Referee").
+		Where("referrer_id = ? AND remark LIKE ?", rec.UserID, runTag).
+		Order("bonus_type ASC, level ASC, created_at ASC").
+		Find(&commissions)
+
+	type catDef struct {
+		code  string
+		label string
+	}
+	defs := []catDef{
+		{domain.BonusTypeIntroducer, "Introducer Incentive (5%–10% Differential)"},
+		{domain.BonusTypeRepurchase, "Personal Rebate / Repurchase (5%–10%)"},
+		{domain.BonusTypeTeamPerf, "Team Performance Incentive (Gen 1 5% · Gen 2 10%)"},
+		{domain.BonusTypeBAIncentive, "Brand Ambassador Incentive (3% Breakaway)"},
+		{domain.BonusTypeBAMentorship, "Ambassador Mentorship Incentive (1% 1st-Gen BA)"},
+	}
+
+	summaryMap := make(map[string]*domain.BonusCategorySummary, len(defs))
+	for _, d := range defs {
+		summaryMap[d.code] = &domain.BonusCategorySummary{
+			BonusType: d.code,
+			Label:     d.label,
+		}
+	}
+	for _, c := range commissions {
+		if entry, ok := summaryMap[c.BonusType]; ok {
+			entry.Count++
+			pv := c.OrderBV
+			if pv <= 0 {
+				pv = c.SaleAmount
+			}
+			entry.TotalPV = round2(entry.TotalPV + pv)
+			entry.TotalAmt = round2(entry.TotalAmt + c.CommissionAmt)
+		}
+	}
+	// Fallback totals from BonusDailyRecord for historical seeded statements without raw commission rows
+	if len(commissions) == 0 {
+		summaryMap[domain.BonusTypeIntroducer].TotalAmt = rec.IntroducerBonus
+		summaryMap[domain.BonusTypeRepurchase].TotalAmt = rec.RepurchaseBonus
+		summaryMap[domain.BonusTypeTeamPerf].TotalAmt = rec.TeamPerfBonus
+		summaryMap[domain.BonusTypeBAIncentive].TotalAmt = rec.BAIncentiveBonus
+		summaryMap[domain.BonusTypeBAMentorship].TotalAmt = rec.BAMentorshipBonus
+	}
+
+	summary := make([]domain.BonusCategorySummary, 0, len(defs))
+	for _, d := range defs {
+		summary = append(summary, *summaryMap[d.code])
+	}
+
+	return &domain.BonusStatementDetailResponse{
+		Statement:   rec,
+		Run:         run,
+		Summary:     summary,
+		Commissions: commissions,
+	}, nil
+}

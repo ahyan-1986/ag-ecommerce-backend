@@ -79,10 +79,26 @@ type BonusRunDetailResponse struct {
 	Commissions []AffiliateCommission `json:"commissions"`
 }
 
+type BonusCategorySummary struct {
+	BonusType string  `json:"bonusType"`
+	Label     string  `json:"label"`
+	Count     int     `json:"count"`
+	TotalPV   float64 `json:"totalPv"`
+	TotalAmt  float64 `json:"totalAmt"`
+}
+
+type BonusStatementDetailResponse struct {
+	Statement   BonusDailyRecord       `json:"statement"`
+	Run         BonusRun               `json:"run"`
+	Summary     []BonusCategorySummary `json:"summary"`
+	Commissions []AffiliateCommission  `json:"commissions"`
+}
+
 type BonusRunService interface {
 	CalculateDailyBonus(req CalculateBonusRunRequest, adminEmail string) (*BonusRunDetailResponse, error)
 	ConfirmDailyBonus(runID uuid.UUID, adminEmail string) (*BonusRunDetailResponse, error)
 	ListBonusRuns(page, pageSize int) ([]BonusRun, int64, error)
 	GetBonusRunDetail(runID uuid.UUID) (*BonusRunDetailResponse, error)
 	ListMyBonusStatements(userID uuid.UUID, page, pageSize int) ([]BonusDailyRecord, int64, error)
+	GetBonusStatementDetail(recordID uuid.UUID, requesterID uuid.UUID, isAdmin bool) (*BonusStatementDetailResponse, error)
 }

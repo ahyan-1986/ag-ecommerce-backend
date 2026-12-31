@@ -469,7 +469,31 @@ func (s *affiliateService) GetMyNetworkTree(userID uuid.UUID) (*domain.MLMTreeNo
 }
 
 func (s *affiliateService) GetAdminNetworkTree(rootUserID uuid.UUID) (*domain.MLMTreeNode, error) {
-	return s.buildTree(rootUserID, 10)
+	tree, err := s.buildTree(rootUserID, 10)
+	if err != nil {
+		return nil, err
+	}
+	// Populate Admin-only upline chain up to root so Admin can traverse upline until company root.
+	// Members calling GetMyNetworkTree NEVER receive ParentID or UplineChain.
+	if rootUser, err := s.userRepo.FindByID(rootUserID); err == nil && rootUser != nil {
+		tree.ParentID = rootUser.ReferredByID
+	}
+	if uplines, err := s.affiliateRepo.GetUplineChain(rootUserID, 30); err == nil && len(uplines) > 0 {
+		// GetUplineChain returns [directSponsor, ..., root]; reverse to [root, ..., directSponsor]
+		chain := make([]domain.UplineBreadcrumb, 0, len(uplines))
+		for i := len(uplines) - 1; i >= 0; i-- {
+			u := uplines[i]
+			chain = append(chain, domain.UplineBreadcrumb{
+				UserID:     u.ID,
+				MemberCode: u.MemberCode,
+				FirstName:  u.FirstName,
+				LastName:   u.LastName,
+				MemberRank: domain.NormalizeRank(u.HighestRank),
+			})
+		}
+		tree.UplineChain = chain
+	}
+	return tree, nil
 }
 
 func (s *affiliateService) buildTree(rootID uuid.UUID, maxDepth int) (*domain.MLMTreeNode, error) {

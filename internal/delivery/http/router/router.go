@@ -116,6 +116,7 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 		// Member Dashboard & Affiliate / MLM
 		me.GET("/dashboard", h.Affiliate.GetMemberDashboard)
 		me.GET("/bonus/statements", h.BonusRun.ListMyBonusStatements)
+		me.GET("/bonus/statements/:id", h.BonusRun.GetMyBonusStatementDetail)
 		me.GET("/affiliate/stats", h.Affiliate.GetMyStats)
 		me.GET("/affiliate/commissions", h.Affiliate.GetMyCommissions)
 		me.GET("/affiliate/network-stats", h.Affiliate.GetMyNetworkStats)
@@ -215,6 +216,7 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 		admin.GET("/bonus/runs/:id", h.BonusRun.GetBonusRunDetail)
 		admin.POST("/bonus/runs/calculate", h.BonusRun.CalculateDailyBonus)
 		admin.POST("/bonus/runs/:id/confirm", h.BonusRun.ConfirmDailyBonus)
+		admin.GET("/bonus/statements/:id", h.BonusRun.GetAdminBonusStatementDetail)
 
 		// WhatsApp
 		admin.GET("/whatsapp/config", h.WhatsApp.GetConfig)

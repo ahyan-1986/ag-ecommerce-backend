@@ -106,20 +106,30 @@ type MLMNetworkStats struct {
 	TotalConversions int64              `json:"totalConversions"`
 }
 
+type UplineBreadcrumb struct {
+	UserID     uuid.UUID  `json:"userId"`
+	MemberCode string     `json:"memberCode"`
+	FirstName  string     `json:"firstName"`
+	LastName   string     `json:"lastName"`
+	MemberRank MemberRank `json:"memberRank"`
+}
+
 type MLMTreeNode struct {
-	UserID       uuid.UUID      `json:"userId"`
-	MemberCode   string         `json:"memberCode"`
-	FirstName    string         `json:"firstName"`
-	LastName     string         `json:"lastName"`
-	Email        string         `json:"email"`
-	ReferralCode string         `json:"referralCode"`
-	MemberRank   MemberRank     `json:"memberRank"`
-	Level        int            `json:"level"`
-	JoinedAt     time.Time      `json:"joinedAt"`
-	Children     []*MLMTreeNode `json:"children"`
-	TotalOrders  int64          `json:"totalOrders"`
-	TotalSpend   float64        `json:"totalSpend"`
-	TotalEarned  float64        `json:"totalEarned"`
+	UserID       uuid.UUID          `json:"userId"`
+	ParentID     *uuid.UUID         `json:"parentId,omitempty"`
+	MemberCode   string             `json:"memberCode"`
+	FirstName    string             `json:"firstName"`
+	LastName     string             `json:"lastName"`
+	Email        string             `json:"email"`
+	ReferralCode string             `json:"referralCode"`
+	MemberRank   MemberRank         `json:"memberRank"`
+	Level        int                `json:"level"`
+	JoinedAt     time.Time          `json:"joinedAt"`
+	Children     []*MLMTreeNode     `json:"children"`
+	TotalOrders  int64              `json:"totalOrders"`
+	TotalSpend   float64            `json:"totalSpend"`
+	TotalEarned  float64            `json:"totalEarned"`
+	UplineChain  []UplineBreadcrumb `json:"uplineChain,omitempty"` // Admin-only: root -> ... -> direct sponsor
 }
 
 type SponsorInfo struct {

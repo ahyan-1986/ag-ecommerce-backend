@@ -98,3 +98,37 @@ func (h *BonusRunHandler) ListMyBonusStatements(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items, "total": total, "page": page, "pageSize": pageSize})
 }
+
+func (h *BonusRunHandler) GetMyBonusStatementDetail(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid statement ID"})
+		return
+	}
+	res, err := h.bonusRunSvc.GetBonusStatementDetail(id, userID, false)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *BonusRunHandler) GetAdminBonusStatementDetail(c *gin.Context) {
+	adminID, _ := middleware.GetUserID(c)
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid statement ID"})
+		return
+	}
+	res, err := h.bonusRunSvc.GetBonusStatementDetail(id, adminID, true)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
