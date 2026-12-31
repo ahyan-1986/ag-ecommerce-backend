@@ -528,5 +528,179 @@ func SeedDemoPresentationData(db *gorm.DB) error {
 		}
 	}
 
+	// 8. Seed Roadmap Vouchers, Page 2 Products, Marketing/AI Training Hub & Multi-Merchant Mall
+	seedRoadmapData(db, adminID)
+
 	return nil
+}
+
+func seedRoadmapData(db *gorm.DB, adminID uuid.UUID) {
+	// A. "SHARE, REGISTER & GET" + Birthday Vouchers (Page 2 #3, Page 4 #1, #7, #8)
+	promoExp := time.Date(2027, 6, 30, 23, 59, 59, 0, time.UTC)
+	roadmapVouchers := []domain.Voucher{
+		{
+			Code: "WELCOME10", Name: "RM10 Welcome Voucher & Free Gift",
+			Description: "Instant RM10 Welcome Voucher auto-granted upon new member registration (SHARE, REGISTER & GET Launch Promo).",
+			Type: domain.VoucherTypeCash, Value: 10.00, MinSpend: 30.00, MaxQty: 10000, PerUserLimit: 1,
+			IsClaimable: true, FirstPurchaseOnly: true, ValidDaysFromClaim: 60, Active: true, ExpiresAt: &promoExp, CreatedBy: adminID,
+		},
+		{
+			Code: "REFER10", Name: "RM10 Refer & Earn Cash Voucher",
+			Description: "Auto-rewarded to referrers for every successful new member registration! Min. spend RM30 (excluding shipping fees).",
+			Type: domain.VoucherTypeCash, Value: 10.00, MinSpend: 30.00, MaxQty: 50000, PerUserLimit: 100,
+			IsClaimable: false, FirstPurchaseOnly: false, ValidDaysFromClaim: 60, Active: true, ExpiresAt: &promoExp, CreatedBy: adminID,
+		},
+		{
+			Code: "BIRTHDAY20", Name: "RM20 Birthday Month Treat",
+			Description: "Celebrate your birthday month with an exclusive RM20 voucher on any Ascend Group wellness or beauty order!",
+			Type: domain.VoucherTypeCash, Value: 20.00, MinSpend: 80.00, MaxQty: 10000, PerUserLimit: 1,
+			IsClaimable: false, FirstPurchaseOnly: false, ValidDaysFromClaim: 30, Active: true, CreatedBy: adminID,
+		},
+	}
+	for _, v := range roadmapVouchers {
+		var cnt int64
+		db.Model(&domain.Voucher{}).Where("code = ?", v.Code).Count(&cnt)
+		if cnt == 0 {
+			_ = db.Create(&v).Error
+		}
+	}
+
+	// B. Client Page 2 Official Product Lineup (Wellness & Supplements, Beauty, Food & Beverage)
+	roadmapProducts := []struct {
+		SKU, Name, NameZH, Category, Image, Desc string
+		Price, PV                                float64
+	}{
+		{"AG-WLN-SEABUCK", "Seabuck Elixir", "沙棘活力精华饮 (Seabuck Elixir)", "Wellness & Supplements", "/images/products/ascend-citrus.jpg", "Signature Omega-7 sea buckthorn botanical elixir supporting cellular vitality and daily immunity.", 250, 250},
+		{"AG-WLN-REVIVC", "Reviv C", "维C焕活饮 (Reviv C)", "Wellness & Supplements", "/images/products/ascend-citrus.jpg", "High-absorption botanical Vitamin C complex with citrus bioflavonoids for bright energy and immune defense.", 168, 168},
+		{"AG-WLN-TRIBIO", "Tribiotics (Gut Health)", "三联益生元肠道饮 (Tribiotics)", "Wellness & Supplements", "/images/products/ascend-violet.jpg", "Prebiotic + Probiotic + Postbiotic triple-action formula for calm digestion and gut microbiome harmony.", 198, 198},
+		{"AG-WLN-FITOBIO", "Fitobiotics (Weight Management)", "轻盈代谢益生菌 (Fitobiotics)", "Wellness & Supplements", "/images/products/ascend-matcha.jpg", "Plant-powered metabolic support & fiber blend crafted for healthy, sustainable weight management.", 218, 218},
+		{"AG-WLN-LUMIBIO", "Lumibiotics (Gut-to-Skin Support)", "透亮美肌益生饮 (Lumibiotics)", "Wellness & Supplements", "/images/products/ascend-berry.jpg", "Gut-to-skin radiance formula combining marine botanicals and skin-brightening antioxidants.", 228, 228},
+		{"AG-BTY-CLEANSE", "Botanical Cleanser", "植萃净透洁面乳 (Cleanser)", "Beauty", "/images/products/ascend-berry.jpg", "Gentle amino-acid botanical facial cleanser by Founding Beauty Merchant PureGlow Botanics.", 88, 88},
+		{"AG-BTY-MIST", "Hydra Glow Mist", "水润亮肤喷雾 (Mist)", "Beauty", "/images/products/ascend-violet.jpg", "Ultra-fine hyaluronic & rosewater soothing mist for instant all-day hydration.", 98, 98},
+		{"AG-BTY-EXFOL", "Gentle Enzyme Exfoliant", "温和酵素去角质凝胶 (Exfoliant)", "Beauty", "/images/products/ascend-citrus.jpg", "Fruit-enzyme resurfacing exfoliant that sweeps away dullness without irritation.", 118, 118},
+		{"AG-FNB-COFFEE", "Ascend Wellness Coffee", "Ascend 活力养生咖啡 (Coffee)", "Food & Beverage", "/images/products/ascend-matcha.jpg", "Rich Arabica functional coffee infused with prebiotic fiber and clean botanical adaptogens.", 78, 78},
+	}
+	for i, rp := range roadmapProducts {
+		var cnt int64
+		db.Model(&domain.Product{}).Where("sku = ?", rp.SKU).Count(&cnt)
+		if cnt > 0 {
+			continue
+		}
+		p := domain.Product{
+			SKU: rp.SKU, Name: rp.Name, NameZH: rp.NameZH, Description: rp.Desc,
+			Category: rp.Category, Brand: "Ascend Group", ImageURL: rp.Image,
+			Tags: fmt.Sprintf(`["%s","%.0f PV"]`, rp.Category, rp.PV),
+			Status: domain.ProductStatusPublished, IsFeatured: i < 3, SortOrder: 10 + i, CreatedBy: adminID,
+		}
+		if err := db.Create(&p).Error; err == nil {
+			_ = db.Create(&domain.ProductVariant{
+				ProductID: p.ID, Name: fmt.Sprintf("Standard Pack (%.0f PV)", rp.PV),
+				SKU: rp.SKU + "-STD", RetailPrice: rp.Price, DealerPrice: rp.Price,
+				BV: rp.PV, PV: rp.PV, StockOnHand: 300, LowStockAlert: 20, Weight: 0.4, IsActive: true,
+			}).Error
+		}
+	}
+
+	// C. Marketing Content & AI/Step-by-Step Training Hub (Page 6 #3, #4, #5)
+	var assetCount int64
+	db.Model(&domain.MarketingAsset{}).Count(&assetCount)
+	if assetCount == 0 {
+		assets := []domain.MarketingAsset{
+			{
+				Title: "SHARE, REGISTER & GET — RM10 Launch Promo Poster", Category: "poster", Tag: "Launch Campaign",
+				Description: "High-converting bright Dopamine poster for WhatsApp Status, Instagram Story & Facebook.",
+				MediaURL: "/images/products/ascend-bundle.jpg",
+				Content: "🎉 Free RM10 Welcome Voucher + Free Gift! Register with my link today and enjoy instant savings on Seabuck Elixir, Tribiotics & Lumibiotics!",
+				IsActive: true, SortOrder: 1,
+			},
+			{
+				Title: "Seabuck Elixir — 30-Second Viral TikTok / XHS Script", Category: "script", Tag: "Copy-Paste Script",
+				Description: "Ready-to-shoot short video hook + CTA script for TikTok & Xiaohongshu.",
+				MediaURL: "/images/products/ascend-citrus.jpg",
+				Content: "【Hook 0-3s】每天下午3点就累到睁不开眼？试试我最近超爱的 Seabuck Elixir！\n【Value 4-15s】富含 Omega-7 沙棘果植萃，0 蔗糖，喝起来酸甜清爽，连喝 7 天精神和气色明显提亮！\n【CTA 16-30s】现在通过我主页链接免费注册就送 RM10 迎新礼券，评论区扣【活力】领链接！",
+				IsActive: true, SortOrder: 2,
+			},
+			{
+				Title: "Lumibiotics Gut-to-Skin Real Customer Testimonial", Category: "testimonial", Tag: "Social Proof",
+				Description: "Verified 14-day glow story you can share directly in customer follow-ups.",
+				MediaURL: "/images/products/ascend-berry.jpg",
+				Content: "“After 2 weeks on Tribiotics + Lumibiotics, my bloating disappeared and my coworkers asked what skincare I switched to! Best part — I earned 5% repurchase points on my second box.” — Chloe N., Kuala Lumpur",
+				IsActive: true, SortOrder: 3,
+			},
+			{
+				Title: "AI Class #1: Write 30 Days of XHS & TikTok Posts in 10 Mins", Category: "ai_class", Tag: "AI Class Training",
+				Description: "Step-by-step AI prompt blueprint for Brand Partners & Ambassadors.",
+				MediaURL: "/images/products/ascend-matcha.jpg",
+				Content: "Step 1: Open AI Assistant in your portal.\nStep 2: Paste prompt: 'Write a warm, authentic Xiaohongshu post about Fitobiotics for busy working moms in Malaysia, include 3 benefits and a soft CTA for RM10 Welcome Voucher.'\nStep 3: Pair with a real lifestyle photo holding your bottle and pin your personal replicated link!",
+				IsActive: true, SortOrder: 4,
+			},
+			{
+				Title: "Step-by-Step Training: First 10 Registrations in 7 Days", Category: "training", Tag: "Beginner Path",
+				Description: "Structured social-selling playbook for new Members & Brand Partners.",
+				MediaURL: "/images/products/ascend-violet.jpg",
+				Content: "Day 1: Share your personal replicated link on WhatsApp Status with the RM10 Welcome Voucher poster.\nDay 2-3: DM 10 close friends offering their free RM10 Welcome Voucher (you also earn RM10 Cash Voucher per sign-up!).\nDay 4-5: Post a 15s unboxing video of Seabuck Elixir or Wellness Coffee.\nDay 6-7: Follow up and invite interested builders to upgrade to Brand Partner (15+1 Free = 2,820 PV).",
+				IsActive: true, SortOrder: 5,
+			},
+			{
+				Title: "Hari Raya Gifting Bundle — Promo Video Kit", Category: "video", Tag: "Seasonal Promo",
+				Description: "Festive product showcase reel & caption template for Raya campaign.",
+				MediaURL: "/images/products/ascend-bundle.jpg",
+				Content: "✨ Gift Vibrant Health this Hari Raya! Our 3-Bottle & 6-Bottle Wellness Sets come with instant Loyalty Points and festive packaging. Order via my personal store link today!",
+				IsActive: true, SortOrder: 6,
+			},
+		}
+		for _, a := range assets {
+			_ = db.Create(&a).Error
+		}
+	}
+
+	// D. Multi-Merchant Mall & Fast Settlements (Page 3 Q3 & Page 5)
+	var mCount int64
+	db.Model(&domain.Merchant{}).Count(&mCount)
+	if mCount == 0 {
+		m1 := domain.Merchant{
+			BusinessName: "PureGlow Botanics Sdn Bhd", BrandName: "PureGlow Botanics",
+			ExclusiveCategory: "Beauty", ContactName: "Evelyn Koay",
+			ContactEmail: "evelyn@pureglow.my", ContactPhone: "0127771001",
+			BankName: "Maybank Berhad", BankAccountNo: "514211998877",
+			CommissionRate: 10.0, Status: "approved", FoundingPartner: true, ComplimentaryBAGranted: true,
+			LogoURL: "/images/products/ascend-berry.jpg",
+			Description: "Exclusive Founding Beauty Merchant offering clean botanical Cleanser, Hydra Mist & Gentle Exfoliant.",
+		}
+		m2 := domain.Merchant{
+			BusinessName: "Roast & Thrive Sdn Bhd", BrandName: "Roast & Thrive Wellness",
+			ExclusiveCategory: "Food & Beverage", ContactName: "Darren Lim",
+			ContactEmail: "darren@roastthrive.my", ContactPhone: "0127771002",
+			BankName: "CIMB Bank", BankAccountNo: "704566778899",
+			CommissionRate: 10.0, Status: "approved", FoundingPartner: true, ComplimentaryBAGranted: true,
+			LogoURL: "/images/products/ascend-matcha.jpg",
+			Description: "Exclusive Founding F&B Merchant crafting Ascend Functional Wellness Coffee.",
+		}
+		m3 := domain.Merchant{
+			BusinessName: "ZenHome Living Sdn Bhd", BrandName: "ZenHome Lifestyle",
+			ExclusiveCategory: "Lifestyle", ContactName: "Nadia Aziz",
+			ContactEmail: "nadia@zenhome.my", ContactPhone: "0127771003",
+			BankName: "Public Bank", BankAccountNo: "3190223344",
+			CommissionRate: 10.0, Status: "pending", FoundingPartner: true, ComplimentaryBAGranted: false,
+			LogoURL: "/images/products/ascend-violet.jpg",
+			Description: "Aromatherapy diffusers & mindful home wellness essentials — applying for Exclusive Lifestyle Category.",
+		}
+		_ = db.Create(&m1).Error
+		_ = db.Create(&m2).Error
+		_ = db.Create(&m3).Error
+
+		paidAt := time.Now().AddDate(0, 0, -5)
+		_ = db.Create(&domain.MerchantSettlement{
+			MerchantID: m1.ID, MerchantName: m1.BrandName, SettlementNo: "MS-202612-001",
+			PeriodLabel: "Week 1–2 Settlement", OrderCount: 28, GrossSales: 4680.00,
+			PlatformFee: 468.00, NetPayout: 4212.00, Status: "paid", PaidAt: &paidAt,
+			Remark: "Fast settlement cycle transferred via DuitNow",
+		}).Error
+		_ = db.Create(&domain.MerchantSettlement{
+			MerchantID: m2.ID, MerchantName: m2.BrandName, SettlementNo: "MS-202612-002",
+			PeriodLabel: "Current Week Settlement", OrderCount: 19, GrossSales: 2340.00,
+			PlatformFee: 234.00, NetPayout: 2106.00, Status: "pending",
+			Remark: "Ready for admin fast payout approval",
+		}).Error
+	}
 }

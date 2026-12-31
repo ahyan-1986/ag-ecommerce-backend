@@ -22,9 +22,10 @@ type Handlers struct {
 	AI          *handler.AIHandler
 	Shipping    *handler.ShippingHandler
 	AddressBook *handler.AddressBookHandler
-	Wallet      *handler.WalletHandler
-	Banner      *handler.BannerHandler
+	Wallet       *handler.WalletHandler
+	Banner       *handler.BannerHandler
 	Announcement *handler.AnnouncementHandler
+	Roadmap      *handler.RoadmapHandler
 }
 
 func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
@@ -69,6 +70,9 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 		public.POST("/ai/chat", h.AI.CustomerChat)
 		public.GET("/referral/:code", h.Affiliate.VerifyReferralCode)
 		public.POST("/guest-checkout", h.Order.GuestCheckout)
+		// Multi-Merchant Mall (Public showcase & RM0 application)
+		public.GET("/merchants", h.Roadmap.ListPublicMerchants)
+		public.POST("/merchants/apply", h.Roadmap.ApplyMerchant)
 	}
 
 	authMW := middleware.AuthMiddleware(cfg)
@@ -129,6 +133,16 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 
 		// AI chat
 		me.POST("/ai/chat", h.AI.CustomerChat)
+
+		// Member Engagement (Daily Check-in, Share & Earn, Play & Redeem, Birthday Treat)
+		me.GET("/engagement/status", h.Roadmap.GetEngagementStatus)
+		me.POST("/engagement/check-in", h.Roadmap.DailyCheckIn)
+		me.POST("/engagement/share-earn", h.Roadmap.ShareAndEarn)
+		me.POST("/engagement/play-spin", h.Roadmap.PlayLuckySpin)
+		me.POST("/engagement/birthday-claim", h.Roadmap.ClaimBirthdayTreat)
+
+		// Marketing Content & AI/Step-by-Step Training Hub
+		me.GET("/marketing-hub", h.Roadmap.ListMemberMarketingAssets)
 
 		// Address book
 		me.GET("/addresses", h.AddressBook.List)
@@ -247,6 +261,19 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 		admin.PUT("/announcements/:id", h.Announcement.Update)
 		admin.POST("/announcements/:id/attachment", h.Announcement.UploadAttachment)
 		admin.DELETE("/announcements/:id", h.Announcement.Delete)
+
+		// Marketing & Training Hub (Admin CRUD)
+		admin.GET("/marketing-hub", h.Roadmap.ListAdminMarketingAssets)
+		admin.POST("/marketing-hub", h.Roadmap.CreateMarketingAsset)
+		admin.DELETE("/marketing-hub/:id", h.Roadmap.DeleteMarketingAsset)
+
+		// Multi-Merchant Mall & Fast Settlements (Admin)
+		admin.GET("/merchants", h.Roadmap.ListAdminMerchants)
+		admin.POST("/merchants/:id/approve", h.Roadmap.ApproveMerchant)
+		admin.POST("/merchants/:id/suspend", h.Roadmap.SuspendMerchant)
+		admin.GET("/merchants/settlements", h.Roadmap.ListSettlements)
+		admin.POST("/merchants/:id/settle", h.Roadmap.CreateSettlement)
+		admin.POST("/merchants/settlements/:id/pay", h.Roadmap.MarkSettlementPaid)
 	}
 
 	return r

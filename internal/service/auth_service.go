@@ -20,11 +20,12 @@ type authService struct {
 	userRepo     domain.UserRepository
 	emailSvc     domain.EmailService
 	affiliateSvc domain.AffiliateService
+	roadmapSvc   *RoadmapService
 	cfg          *config.Config
 }
 
-func NewAuthService(userRepo domain.UserRepository, emailSvc domain.EmailService, affiliateSvc domain.AffiliateService, cfg *config.Config) *authService {
-	return &authService{userRepo: userRepo, emailSvc: emailSvc, affiliateSvc: affiliateSvc, cfg: cfg}
+func NewAuthService(userRepo domain.UserRepository, emailSvc domain.EmailService, affiliateSvc domain.AffiliateService, roadmapSvc *RoadmapService, cfg *config.Config) *authService {
+	return &authService{userRepo: userRepo, emailSvc: emailSvc, affiliateSvc: affiliateSvc, roadmapSvc: roadmapSvc, cfg: cfg}
 }
 
 func (s *authService) Register(req domain.RegisterRequest) (*domain.AuthResponse, error) {
@@ -97,7 +98,13 @@ func (s *authService) Register(req domain.RegisterRequest) (*domain.AuthResponse
 		return nil, fmt.Errorf("create user: %w", err)
 	}
 
-	// Release any held guest-order loyalty points for this email (Aameba GuestRebate)
+	// "SHARE, REGISTER & GET" Campaign (Page 2 #3 & Page 4 #1/#7):
+	// Auto-grant RM10 Welcome Voucher to new member + RM10 Referrer Voucher (min spend RM30) to sponsor
+	if s.roadmapSvc != nil {
+		s.roadmapSvc.GrantRegistrationPromoVouchers(user.ID, referredByID)
+	}
+
+	// Release any held guest-order loyalty points for this email
 	if s.affiliateSvc != nil {
 		go func(u domain.User) {
 			_ = s.affiliateSvc.ReleaseGuestHeldPoints(&u)

@@ -114,7 +114,8 @@ func main() {
 	walletSvc := service.NewWalletService(walletRepo, userRepo, affiliateRepo, db)
 	affiliateSvc := service.NewAffiliateService(affiliateRepo, userRepo, walletSvc, db)
 	bonusRunSvc := service.NewBonusRunService(db, affiliateRepo, affiliateSvc, userRepo, walletSvc)
-	authSvc := service.NewAuthService(userRepo, emailSvc, affiliateSvc, cfg)
+	roadmapSvc := service.NewRoadmapService(db, walletSvc, voucherRepo, userRepo)
+	authSvc := service.NewAuthService(userRepo, emailSvc, affiliateSvc, roadmapSvc, cfg)
 	userSvc := service.NewUserService(userRepo, storageSvc)
 	productSvc := service.NewProductService(productRepo, storageSvc)
 	shippingSvc := service.NewShippingService(shippingRepo)
@@ -148,6 +149,7 @@ func main() {
 		Wallet:       handler.NewWalletHandler(walletSvc),
 		Banner:       handler.NewBannerHandler(bannerSvc),
 		Announcement: handler.NewAnnouncementHandler(announcementSvc),
+		Roadmap:      handler.NewRoadmapHandler(roadmapSvc),
 	}
 
 	// Router

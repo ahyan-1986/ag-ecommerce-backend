@@ -53,6 +53,13 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&domain.WithdrawalRequest{},
 		&domain.Banner{},
 		&domain.Announcement{},
+		&domain.DailyCheckIn{},
+		&domain.ShareEarnLog{},
+		&domain.GameSpinLog{},
+		&domain.BirthdayClaimLog{},
+		&domain.MarketingAsset{},
+		&domain.Merchant{},
+		&domain.MerchantSettlement{},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("auto-migrate: %w", err)
