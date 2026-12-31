@@ -22,15 +22,15 @@ RUN apk add --no-cache ca-certificates tzdata && \
     cp /usr/share/zoneinfo/Asia/Kuala_Lumpur /etc/localtime && \
     echo "Asia/Kuala_Lumpur" > /etc/timezone
 
-RUN addgroup -S asianmum && adduser -S asianmum -G asianmum
+RUN addgroup -S ascend && adduser -S ascend -G ascend
 
 WORKDIR /app
 
 COPY --from=builder /app/bin/api ./api
 
-RUN chown -R asianmum:asianmum /app
+RUN chown -R ascend:ascend /app
 
-USER asianmum
+USER ascend
 
 EXPOSE 8080
 

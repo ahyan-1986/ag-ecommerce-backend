@@ -80,16 +80,16 @@ func (s *emailService) sendWithAttachment(to, subject, body, filename string, da
 }
 
 func (s *emailService) SendWelcome(to, firstName string) error {
-	subject := "Welcome to Ascend Group! 🐱"
+	subject := "Welcome to Ascend Group!"
 	body := fmt.Sprintf(`
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
-  <h2>Welcome to Ascend Group, %s! 🎉</h2>
-  <p>Thank you for joining Malaysia's premium cat litter store.</p>
-  <p>We offer a wide range of high-quality cat litter products to keep your home fresh and your cats happy.</p>
-  <a href="https://ascendgroup.my/shop" style="background:#4F46E5;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;margin:20px 0">
-    Shop Now
+  <h2>Welcome to Ascend Group, %s!</h2>
+  <p>Thank you for joining Ascend Group — your vibrant wellness, beauty, and rewards destination.</p>
+  <p>Explore Seabuck Elixir, Tribiotics, Lumibiotics, and our Official AG Compensation Plan packages today.</p>
+  <a href="https://ascendgroup.my/shop" style="background:#FF5A36;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;margin:20px 0">
+    Explore Shop
   </a>
-  <p style="color:#666;font-size:14px">The Ascend Group Team 🐾</p>
+  <p style="color:#666;font-size:14px">The Ascend Group Team</p>
 </div>`, firstName)
 	return s.send(to, subject, body)
 }
@@ -129,38 +129,38 @@ func (s *emailService) SendOrderConfirmation(to, firstName, orderNo string, tota
   <h2>Thank you for your order, %s! 🛍️</h2>
   <p>Your order <strong>%s</strong> has been confirmed.</p>
   <p>Order Total: <strong>MYR %.2f</strong></p>
-  <a href="https://ascendgroup.my/orders" style="background:#4F46E5;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;margin:20px 0">
+  <a href="https://ascendgroup.my/orders" style="background:#FF5A36;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;margin:20px 0">
     View Order
   </a>
-  <p style="color:#666;font-size:14px">Thank you for choosing Ascend Group! 🐱</p>
+  <p style="color:#666;font-size:14px">Thank you for choosing Ascend Group!</p>
 </div>`, firstName, orderNo, total)
 	return s.send(to, subject, body)
 }
 
 func (s *emailService) SendOrderShipped(to, firstName, orderNo, courier, trackingNo string) error {
-	subject := fmt.Sprintf("Your order %s has been shipped! 📦", orderNo)
+	subject := fmt.Sprintf("Your order %s has been shipped!", orderNo)
 	body := fmt.Sprintf(`
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
-  <h2>Great news, %s! Your order is on its way 🚚</h2>
+  <h2>Great news, %s! Your order is on its way</h2>
   <p>Order <strong>%s</strong> has been shipped.</p>
   <p><strong>Courier:</strong> %s</p>
   <p><strong>Tracking Number:</strong> %s</p>
-  <p style="color:#666;font-size:14px">Ascend Group Team 🐾</p>
+  <p style="color:#666;font-size:14px">Ascend Group Team</p>
 </div>`, firstName, orderNo, courier, trackingNo)
 	return s.send(to, subject, body)
 }
 
 func (s *emailService) SendReceiptWithPDF(to, firstName, orderNo string, pdfData []byte) error {
-	subject := fmt.Sprintf("Your Receipt for %s 🧾", orderNo)
+	subject := fmt.Sprintf("Your Receipt for %s", orderNo)
 	body := fmt.Sprintf(`
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
-  <h2>Payment Confirmed, %s! 🎉</h2>
+  <h2>Payment Confirmed, %s!</h2>
   <p>Your payment for order <strong>%s</strong> has been received.</p>
   <p>Please find your receipt attached to this email.</p>
-  <a href="https://ascendgroup.my/orders" style="background:#4F46E5;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;margin:20px 0">
+  <a href="https://ascendgroup.my/orders" style="background:#FF5A36;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;margin:20px 0">
     View Order
   </a>
-  <p style="color:#666;font-size:14px">Thank you for choosing Ascend Group! 🐱</p>
+  <p style="color:#666;font-size:14px">Thank you for choosing Ascend Group!</p>
 </div>`, firstName, orderNo)
 	return s.sendWithAttachment(to, subject, body, orderNo+".pdf", pdfData)
 }

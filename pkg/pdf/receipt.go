@@ -18,13 +18,13 @@ func GenerateReceipt(order *domain.Order) ([]byte, error) {
 
 	// ── Header ────────────────────────────────────────────────────────────
 	pdf.SetFont("Helvetica", "B", 22)
-	pdf.SetTextColor(79, 70, 229) // indigo
-	pdf.CellFormat(0, 12, "HOPME", "", 1, "C", false, 0, "")
+	pdf.SetTextColor(255, 90, 54) // Ascend Coral
+	pdf.CellFormat(0, 12, "ASCEND GROUP", "", 1, "C", false, 0, "")
 	pdf.SetFont("Helvetica", "", 9)
 	pdf.SetTextColor(100, 100, 100)
-	pdf.CellFormat(0, 5, "Premium Cat Litter Store", "", 1, "C", false, 0, "")
+	pdf.CellFormat(0, 5, "Rise - Glow - Reward | Official E-Commerce & Rewards Platform", "", 1, "C", false, 0, "")
 	pdf.Ln(2)
-	pdf.SetDrawColor(79, 70, 229)
+	pdf.SetDrawColor(255, 90, 54)
 	pdf.SetLineWidth(0.5)
 	pdf.Line(15, pdf.GetY(), 195, pdf.GetY())
 	pdf.Ln(6)
@@ -155,7 +155,7 @@ func GenerateReceipt(order *domain.Order) ([]byte, error) {
 	pdf.SetY(-25)
 	pdf.SetFont("Helvetica", "", 8)
 	pdf.SetTextColor(150, 150, 150)
-	pdf.CellFormat(0, 4, "HOPME — Premium Cat Litter Store", "", 1, "C", false, 0, "")
+	pdf.CellFormat(0, 4, "ASCEND GROUP — Rise - Glow - Reward", "", 1, "C", false, 0, "")
 	pdf.CellFormat(0, 4, "Thank you for your purchase!", "", 1, "C", false, 0, "")
 	pdf.CellFormat(0, 4, "Generated on "+time.Now().Format("02 Jan 2006 03:04 PM"), "", 1, "C", false, 0, "")
 

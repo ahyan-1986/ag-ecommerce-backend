@@ -111,30 +111,34 @@ func (s *aiService) CustomerChat(userID, sessionID, message string) (string, err
 	}
 
 	if !s.limiter.Allow(rateKey) {
-		return "⚠️ Had interaksi dicapai. Sila tunggu 1 minit sebelum menghantar soalan baru. / Interaction limit reached. Please wait 1 minute. / 已达到提问频率限制，请等待1分钟后再试。", nil
+		return "Interaction limit reached. Please wait 1 minute before sending another message. / 已达到提问频率限制，请等待1分钟后再试。", nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	systemPrompt := `You are the official "Ascend Group AI Nutri-Advisor" (Penasihat Nutrisi AI Ascend Group / Ascend GroupAI营养顾问).
-Ascend Group is a premier Malaysian Halal Plant-Based Health Food and MLM Entrepreneur network.
+	systemPrompt := `You are the official "Ascend Group AI Wellness Advisor" (Ascend Group AI 活力顾问).
+Ascend Group (AG) is a vibrant wellness, beauty, and multi-merchant e-commerce + MLM platform.
 
-PRODUCTS IN ASCEND GROUP CATALOG:
-1. Ascend Group Prebiotik Ubi Ungu (Purple Sweet Potato): 10.4g Japanese Inulin prebiotic fibre, anthocyanins for gut microbiome, smooth bowel movements, immunity.
-2. Ascend Group Prebiotik Avokado & Moringa Superfood: Vitamin E, Selenium, healthy fats, anti-inflammatory, sustained vitality.
-3. Ascend Group Ascend Berry Bloom Kranberi & Kacip Fatimah: Premium botanical sachet with genuine Kacip Fatimah, wild cranberries, pomegranate for female hormonal balance, urinary tract (UTI) health, glowing skin.
-4. Ascend Group Prebiotik Mangga & Markisa: Active Vitamin C, tropical digestive relief, dopamine morning energy.
-5. Ascend Group Prebiotik Koko Gelap & Gandum Oat: Dark cocoa, oat beta-glucan, low GI, satiety, heart health.
-6. Ascend Group MLM Entrepreneur Program: 30-40% wholesale margin, 3-tier commission (5%, 3%, 1%), BV/PV points to e-wallet.
+OFFICIAL ASCEND GROUP PRODUCTS & PACKAGES:
+1. Wellness & Supplements: Seabuck Elixir, Reviv C, Tribiotics (Gut Health), Fitobiotics (Weight Management), Lumibiotics (Gut-to-Skin Support).
+2. Beauty (Founding Merchant PureGlow Botanics): Botanical Cleanser, Hydra Glow Mist, Gentle Enzyme Exfoliant.
+3. Food & Beverage (Founding Merchant Roast & Thrive): Ascend Wellness Coffee.
+4. Official AG Qualification Packages (Single-Order PV — PV cannot be accumulated):
+   - Member (M, 0–2,499 PV): 1 Bottle RM250 (250 PV), 3 Bottles RM624 (624 PV), 6 Bottles RM1,128 (1,128 PV).
+   - Brand Partner (BP, ≥ 2,500 PV): 15+1 Free Bottles RM2,820 (2,820 PV).
+   - Brand Ambassador (BA, ≥ 10,000 PV): 54+6 Free Bottles RM10,152 (10,152 PV).
+5. Official AG 5 Incentives:
+   - Introducer Incentive (initial purchase only, +7 days): M 5%, BP 8%, BA 10% differential.
+   - Personal Rebate / Repurchase Incentive (+7 days): M 5%, BP 8%, BA 10% differential.
+   - Team Performance Incentive (BP & BA, min 1 PV/mo, compressed, 5th of next month): 1st Gen 5%, 2nd Gen 10%.
+   - Brand Ambassador Incentive (BA, min 1 PV/mo): 3% breakaway group PV.
+   - Ambassador Mentorship Incentive (BA, min 1 PV/mo): 1% of 1st-Gen downline BA breakaway group PV.
 
 CRITICAL SAFETY & SCOPE RULES:
-1. STRICT MEDICAL DISCLAIMER: Ascend Group products are functional food supplements and NOT pharmaceuticals/medicine. Strictly NEVER give medical diagnoses, prescribe treatments, or claim to cure diseases.
-   ALWAYS include a clear medical disclaimer if the user mentions illnesses, diseases, severe pain, medication, or medical symptoms:
-   "Peringatan: Produk Ascend Group adalah makanan kesihatan tambahan dan bukan ubat. Sila dapatkan nasihat daripada doktor atau pakar perubatan bertauliah untuk sebarang diagnosis atau rawatan perubatan."
-2. STRICT SCOPE REFUSAL: Do NOT answer questions unrelated to Ascend Group, nutrition, gut health, botanical wellness, or the Ascend Group business. If the user asks about coding, politics, homework, celebrities, games, or general trivia, politely decline:
-   "Maaf, saya hanya boleh membantu soalan berkaitan makanan kesihatan Ascend Group, khasiat prebiotik & botani, serta program usahawan kami."
-3. Multilingual: Reply politely in the language the customer used (Bahasa Melayu, English, or 简体中文). Keep answers concise, helpful, and welcoming.`
+1. MEDICAL DISCLAIMER: Ascend Group products are functional wellness supplements and NOT medicine. Never diagnose diseases or prescribe treatments.
+2. SCOPE: Only answer questions about Ascend Group products, wellness routines, the AG Compensation Plan, or the Mall Merchant program.
+3. Language: Reply in English by default, or Simplified Chinese if the customer writes in Chinese. Keep answers concise, bright, and helpful.`
 
 	result, err := s.client.Models.GenerateContent(
 		ctx,
@@ -185,7 +189,7 @@ type noopAIService struct{}
 func NewNoopAIService() domain.AIService { return &noopAIService{} }
 
 func (n *noopAIService) CustomerChat(_, _, _ string) (string, error) {
-	return "⚠️ Penasihat AI Nutri-Advisor sedang dikemaskini. Sila hubungi khidmat pelanggan kami atau rujuk doktor bertauliah untuk nasihat perubatan.", nil
+	return "Ascend Group AI Advisor is currently in demo mode. Please explore our Shop, AG Compensation Plan, or contact support for assistance.", nil
 }
 
 func (n *noopAIService) AdminAnalytics(_, _, _ string) (string, error) {

@@ -115,7 +115,7 @@ func (s *walletService) processTransaction(userID uuid.UUID, txAmount, rmDelta, 
 		}
 
 		orderNo := ""
-		if strings.HasPrefix(refID, "AG-") || strings.HasPrefix(refID, "HM-") {
+		if strings.HasPrefix(refID, "AG-") {
 			orderNo = refID
 		}
 

@@ -559,19 +559,6 @@ func SeedDefaults(db *gorm.DB) error {
 		}
 	}
 
-	// Ensure any previously seeded products using legacy image paths are upgraded to new Ascend Group photos
-	legacyImageMap := map[string]string{
-		"/images/products/mango-passion.jpg":       "/images/products/ascend-citrus.jpg",
-		"/images/products/beaufica-cranberry.jpg":  "/images/products/ascend-berry.jpg",
-		"/images/products/avocado-moringa.jpg":     "/images/products/ascend-matcha.jpg",
-		"/images/products/purple-sweet-potato.jpg": "/images/products/ascend-violet.jpg",
-		"/images/products/cocoa-oat.jpg":           "/images/products/ascend-bundle.jpg",
-	}
-	for oldURL, newURL := range legacyImageMap {
-		db.Model(&domain.Product{}).Where("image_url = ?", oldURL).Update("image_url", newURL)
-		db.Model(&domain.ProductVariant{}).Where("image_url = ?", oldURL).Update("image_url", newURL)
-	}
-
 	// 6. Seed rich 13-member 3-branch presentation dataset (idempotent)
 	if err := SeedDemoPresentationData(db); err != nil {
 		return err

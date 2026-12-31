@@ -240,5 +240,5 @@ func generateSKU() string {
 	b := make([]byte, 3)
 	fmt.Sprintf("%x", b)
 	id := uuid.New().String()
-	return fmt.Sprintf("HM-%s", id[:8])
+	return fmt.Sprintf("AG-%s", id[:8])
 }

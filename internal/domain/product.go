@@ -16,7 +16,7 @@ const (
 	ProductStatusArchived  ProductStatus = "archived"
 )
 
-// Product represents a cat litter product sold on Ascend Group.
+// Product represents a product or wellness package sold on Ascend Group.
 type Product struct {
 	ID          uuid.UUID      `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
 	SKU         string         `gorm:"type:varchar(100);uniqueIndex;not null" json:"sku"`
