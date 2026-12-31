@@ -292,7 +292,22 @@ func (s *affiliateService) ProcessOrderCommission(order *domain.Order) error {
 		_ = s.EvaluateAndPromoteRanks(*buyer.ReferredByID, "PAYMENT_PROMOTION")
 	}
 
+	// Mark order as affiliate_earned to prevent double payout
+	if s.db != nil {
+		s.db.Model(&domain.Order{}).Where("id = ?", order.ID).Update("affiliate_earned", true)
+	}
+
 	return nil
+}
+
+func maxLeadershipRate(rates map[string]float64) float64 {
+	maxR := 0.0
+	for _, r := range rates {
+		if r > maxR {
+			maxR = r
+		}
+	}
+	return maxR
 }
 
 func (s *affiliateService) payLeadershipChain(
@@ -305,11 +320,12 @@ func (s *affiliateService) payLeadershipChain(
 	remark string,
 ) {
 	paidRate := 0.0
+	topRate := maxLeadershipRate(leadershipRates)
 	pass := 1
 	now := time.Now()
 
 	for _, upline := range uplineChain {
-		if paidRate >= 45.0 {
+		if paidRate >= topRate && topRate > 0 {
 			break
 		}
 		rank := upline.HighestRank

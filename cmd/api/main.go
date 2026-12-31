@@ -113,6 +113,7 @@ func main() {
 	// Services
 	walletSvc := service.NewWalletService(walletRepo, userRepo, affiliateRepo, db)
 	affiliateSvc := service.NewAffiliateService(affiliateRepo, userRepo, walletSvc, db)
+	bonusRunSvc := service.NewBonusRunService(db, affiliateRepo, affiliateSvc, userRepo, walletSvc)
 	authSvc := service.NewAuthService(userRepo, emailSvc, affiliateSvc, cfg)
 	userSvc := service.NewUserService(userRepo, storageSvc)
 	productSvc := service.NewProductService(productRepo, storageSvc)
@@ -138,8 +139,9 @@ func main() {
 		Order:       handler.NewOrderHandler(orderSvc, paymentLogRepo, cfg.Stripe.WebhookSecret),
 		Inventory:   handler.NewInventoryHandler(inventorySvc),
 		Voucher:     handler.NewVoucherHandler(voucherSvc),
-		Affiliate:   handler.NewAffiliateHandler(affiliateSvc, userRepo),
-		WhatsApp:    handler.NewWhatsAppHandler(whatsappSvc),
+		Affiliate:    handler.NewAffiliateHandler(affiliateSvc, userRepo),
+		BonusRun:     handler.NewBonusRunHandler(bonusRunSvc, userRepo),
+		WhatsApp:     handler.NewWhatsAppHandler(whatsappSvc),
 		AI:          handler.NewAIHandler(aiSvc),
 		Shipping:    handler.NewShippingHandler(shippingSvc),
 		AddressBook: handler.NewAddressBookHandler(addressBookSvc),

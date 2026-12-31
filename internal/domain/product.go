@@ -145,6 +145,7 @@ type UpdateVariantRequest struct {
 	DealerPrice   *float64 `json:"dealerPrice"`
 	BV            *float64 `json:"bv"`
 	PV            *float64 `json:"pv"`
+	StockOnHand   *int     `json:"stockOnHand"`
 	LowStockAlert *int     `json:"lowStockAlert"`
 	Weight        *float64 `json:"weight"`
 	IsActive      *bool    `json:"isActive"`

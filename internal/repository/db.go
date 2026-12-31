@@ -39,6 +39,8 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&domain.AffiliateCommission{},
 		&domain.AffiliateSettings{},
 		&domain.RankChangeLog{},
+		&domain.BonusRun{},
+		&domain.BonusDailyRecord{},
 		&domain.WhatsAppConfig{},
 		&domain.WhatsAppTemplate{},
 		&domain.WhatsAppBlast{},

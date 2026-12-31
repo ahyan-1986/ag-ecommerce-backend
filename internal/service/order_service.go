@@ -405,10 +405,9 @@ func (s *orderService) Checkout(userID uuid.UUID, req domain.CheckoutRequest) (*
 	// Clear cart
 	s.orderRepo.ClearCart(userID)
 
-	// Process Aameba MLM Bonus Engine (Self RB + Upline RB + Differential LRB + Rank Promotion)
-	if order.Status == domain.OrderStatusPaid && s.affiliateSvc != nil {
-		_ = s.affiliateSvc.ProcessOrderCommission(order)
-	}
+	// Aameba origin/dev batch flow: order stays affiliate_earned=false until Admin runs
+	// Daily Bonus Process (Calculate -> Observe -> Confirm & Credit Wallets), preventing double payout.
+	// Refresh sponsor rank eligibility on settled orders if applicable.
 
 	// Send order confirmation email
 	if s.emailSvc != nil {
@@ -667,6 +666,12 @@ func (s *orderService) validateAndApplyVoucher(userID uuid.UUID, code string, ca
 	if cartTotal < v.MinSpend {
 		return nil, fmt.Errorf("minimum spend of MYR %.2f required", v.MinSpend)
 	}
+	if v.FirstPurchaseOnly {
+		_, orderCount, _ := s.orderRepo.FindByUserID(userID, 1, 1)
+		if orderCount > 0 {
+			return nil, errors.New("this voucher is valid for first purchase only")
+		}
+	}
 	if v.PerUserLimit > 0 {
 		used, _ := s.voucherRepo.CountRedemptionsByUser(v.ID, userID)
 		if used >= v.PerUserLimit {
@@ -774,9 +779,8 @@ func (s *orderService) GuestCheckout(req domain.GuestCheckoutRequest) (*domain.O
 	if err := s.orderRepo.Create(order); err != nil {
 		return nil, fmt.Errorf("create guest order: %w", err)
 	}
-	if s.affiliateSvc != nil {
-		_ = s.affiliateSvc.ProcessOrderCommission(order)
-	}
+	// Aameba origin/dev batch flow: guest order stays affiliate_earned=false for Daily Bonus Process
+	// (GuestSponsorRebate + GuestSponsorLeadership), while GuestPointsHeld releases on guest registration.
 	return order, nil
 }
 

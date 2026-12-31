@@ -185,6 +185,9 @@ func (s *productService) UpdateVariant(variantID uuid.UUID, req domain.UpdateVar
 	if req.PV != nil {
 		v.PV = *req.PV
 	}
+	if req.StockOnHand != nil {
+		v.StockOnHand = *req.StockOnHand
+	}
 	if req.LowStockAlert != nil {
 		v.LowStockAlert = *req.LowStockAlert
 	}

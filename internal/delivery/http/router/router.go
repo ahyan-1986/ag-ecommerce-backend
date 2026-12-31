@@ -16,8 +16,9 @@ type Handlers struct {
 	Order       *handler.OrderHandler
 	Inventory   *handler.InventoryHandler
 	Voucher     *handler.VoucherHandler
-	Affiliate   *handler.AffiliateHandler
-	WhatsApp    *handler.WhatsAppHandler
+	Affiliate    *handler.AffiliateHandler
+	BonusRun     *handler.BonusRunHandler
+	WhatsApp     *handler.WhatsAppHandler
 	AI          *handler.AIHandler
 	Shipping    *handler.ShippingHandler
 	AddressBook *handler.AddressBookHandler
@@ -110,6 +111,7 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 
 		// Member Dashboard & Affiliate / MLM
 		me.GET("/dashboard", h.Affiliate.GetMemberDashboard)
+		me.GET("/bonus/statements", h.BonusRun.ListMyBonusStatements)
 		me.GET("/affiliate/stats", h.Affiliate.GetMyStats)
 		me.GET("/affiliate/commissions", h.Affiliate.GetMyCommissions)
 		me.GET("/affiliate/network-stats", h.Affiliate.GetMyNetworkStats)
@@ -188,13 +190,17 @@ func Setup(cfg *config.Config, h *Handlers) *gin.Engine {
 		admin.PUT("/vouchers/:id", h.Voucher.UpdateVoucher)
 		admin.DELETE("/vouchers/:id", h.Voucher.DeleteVoucher)
 
-		// Affiliate / MLM
+		// Affiliate / MLM & Daily Bonus Process (Aameba origin/dev)
 		admin.GET("/affiliate/settings", h.Affiliate.GetSettings)
 		admin.PUT("/affiliate/settings", h.Affiliate.UpdateSettings)
 		admin.GET("/affiliate/commissions", h.Affiliate.ListAllCommissions)
 		admin.POST("/affiliate/commissions/:id/approve", h.Affiliate.ApproveCommission)
 		admin.POST("/affiliate/commissions/:id/pay", h.Affiliate.MarkCommissionPaid)
 		admin.GET("/affiliate/network/:userId", h.Affiliate.GetAdminNetworkTree)
+		admin.GET("/bonus/runs", h.BonusRun.ListBonusRuns)
+		admin.GET("/bonus/runs/:id", h.BonusRun.GetBonusRunDetail)
+		admin.POST("/bonus/runs/calculate", h.BonusRun.CalculateDailyBonus)
+		admin.POST("/bonus/runs/:id/confirm", h.BonusRun.ConfirmDailyBonus)
 
 		// WhatsApp
 		admin.GET("/whatsapp/config", h.WhatsApp.GetConfig)
