@@ -294,3 +294,97 @@ func TestAGPlan_Page9_WithdrawalFeeRule(t *testing.T) {
 		t.Fatalf("RM 50 withdrawal fee = %.2f, want 2.50", fee)
 	}
 }
+
+// ── Live Presentation Dataset Exact Verification (13-Member 3-Branch Tree) ───
+
+func TestAGPlan_DemoPresentationDataset_ExactNumbers(t *testing.T) {
+	cfg := DefaultAGPlanConfig()
+
+	elena := &AGMemberNode{ID: uuid.New(), Name: "Elena Tan", Rank: domain.RankBrandAmbassador, IsActive: true, MonthlyPV: 10152}
+	// Branch 1
+	maya := &AGMemberNode{ID: uuid.New(), Name: "Maya Chong", Rank: domain.RankMember, IsActive: true, ParentID: &elena.ID, MonthlyPV: 1128}
+	daniel := &AGMemberNode{ID: uuid.New(), Name: "Daniel Lee", Rank: domain.RankBrandPartner, IsActive: true, ParentID: &maya.ID, MonthlyPV: 2820}
+	chloe := &AGMemberNode{ID: uuid.New(), Name: "Chloe Ng", Rank: domain.RankMember, IsActive: true, ParentID: &daniel.ID, MonthlyPV: 250}
+	// Branch 2
+	sarah := &AGMemberNode{ID: uuid.New(), Name: "Sarah Lim", Rank: domain.RankBrandPartner, IsActive: true, ParentID: &elena.ID, MonthlyPV: 624}
+	jason := &AGMemberNode{ID: uuid.New(), Name: "Jason Wong", Rank: domain.RankBrandPartner, IsActive: true, ParentID: &sarah.ID, MonthlyPV: 2820}
+	kevin := &AGMemberNode{ID: uuid.New(), Name: "Kevin Tan", Rank: domain.RankBrandPartner, IsActive: true, ParentID: &jason.ID, MonthlyPV: 250}
+	rachel := &AGMemberNode{ID: uuid.New(), Name: "Rachel Ong", Rank: domain.RankMember, IsActive: true, ParentID: &kevin.ID, MonthlyPV: 250}
+	// Branch 3
+	grace := &AGMemberNode{ID: uuid.New(), Name: "Grace Lim", Rank: domain.RankMember, IsActive: true, ParentID: &elena.ID, MonthlyPV: 1128}
+	marcus := &AGMemberNode{ID: uuid.New(), Name: "Marcus Goh", Rank: domain.RankBrandAmbassador, IsActive: true, ParentID: &grace.ID, MonthlyPV: 2820}
+	aisha := &AGMemberNode{ID: uuid.New(), Name: "Aisha Rahman", Rank: domain.RankMember, IsActive: true, ParentID: &marcus.ID, MonthlyPV: 1128}
+	ryan := &AGMemberNode{ID: uuid.New(), Name: "Ryan Chua", Rank: domain.RankBrandAmbassador, IsActive: true, ParentID: &aisha.ID, MonthlyPV: 10152}
+	siti := &AGMemberNode{ID: uuid.New(), Name: "Siti Nur", Rank: domain.RankMember, IsActive: true, ParentID: &ryan.ID, MonthlyPV: 1128}
+
+	// 1. Daily Bonus Proof: AG-DEMO-D01 (Daniel initial 2,820 PV) + AG-DEMO-D02 (Chloe repurchase 250 PV)
+	d1 := CalcIntroducerIncentive(daniel, 2820, []*AGMemberNode{maya, elena}, cfg)
+	d2 := CalcRepurchaseIncentive(chloe, 250, []*AGMemberNode{daniel, maya, elena}, cfg)
+	dailyByUser := map[uuid.UUID]float64{}
+	for _, l := range append(d1, d2...) {
+		dailyByUser[l.EarnerID] += l.Amount
+	}
+	if !almostEqual(dailyByUser[elena.ID], 146.00) { // 141.00 + 5.00
+		t.Fatalf("Demo Daily Elena = %.2f, want 146.00", dailyByUser[elena.ID])
+	}
+	if !almostEqual(dailyByUser[maya.ID], 141.00) { // 141.00 + 0
+		t.Fatalf("Demo Daily Maya = %.2f, want 141.00", dailyByUser[maya.ID])
+	}
+	if !almostEqual(dailyByUser[chloe.ID], 12.50) {
+		t.Fatalf("Demo Daily Chloe = %.2f, want 12.50", dailyByUser[chloe.ID])
+	}
+	if !almostEqual(dailyByUser[daniel.ID], 7.50) {
+		t.Fatalf("Demo Daily Daniel = %.2f, want 7.50", dailyByUser[daniel.ID])
+	}
+
+	// 2. Monthly Bonus Proof across all 13 members
+	allNodes := []*AGMemberNode{elena, maya, daniel, chloe, sarah, jason, kevin, rachel, grace, marcus, aisha, ryan, siti}
+	mLines := CalcMonthlyIncentives(allNodes, cfg)
+	sumType := func(uid uuid.UUID, btype string) float64 {
+		s := 0.0
+		for _, l := range mLines {
+			if l.EarnerID == uid && l.BonusType == btype {
+				s += l.Amount
+			}
+		}
+		return round2(s)
+	}
+
+	// Elena: TeamPerf = B1(153.50) + B2(31.20+282.00=313.20) + B3(197.40+1128.00=1325.40) = 1792.10
+	//        BA 3% = 19,422 * 3% = 582.66; Mentorship 1% = Marcus(3,948) * 1% = 39.48
+	if got := sumType(elena.ID, domain.BonusTypeTeamPerf); !almostEqual(got, 1792.10) {
+		t.Fatalf("Demo Monthly Elena TeamPerf = %.2f, want 1792.10", got)
+	}
+	if got := sumType(elena.ID, domain.BonusTypeBAIncentive); !almostEqual(got, 582.66) {
+		t.Fatalf("Demo Monthly Elena BA 3%% = %.2f, want 582.66", got)
+	}
+	if got := sumType(elena.ID, domain.BonusTypeBAMentorship); !almostEqual(got, 39.48) {
+		t.Fatalf("Demo Monthly Elena Mentorship 1%% = %.2f, want 39.48", got)
+	}
+
+	// Sarah: TeamPerf = Jason(2820*5%=141) + Kevin+Rachel(500*10%=50) = 191.00
+	if got := sumType(sarah.ID, domain.BonusTypeTeamPerf); !almostEqual(got, 191.00) {
+		t.Fatalf("Demo Monthly Sarah TeamPerf = %.2f, want 191.00", got)
+	}
+	// Jason: TeamPerf = Kevin+Rachel(500*5%=25) = 25.00
+	if got := sumType(jason.ID, domain.BonusTypeTeamPerf); !almostEqual(got, 25.00) {
+		t.Fatalf("Demo Monthly Jason TeamPerf = %.2f, want 25.00", got)
+	}
+	// Marcus: TeamPerf = Ryan+Siti(11280*5%=564), BA 3% = 3948*3%=118.44, Mentorship 1% = 11280*1%=112.80
+	if got := sumType(marcus.ID, domain.BonusTypeTeamPerf); !almostEqual(got, 564.00) {
+		t.Fatalf("Demo Monthly Marcus TeamPerf = %.2f, want 564.00", got)
+	}
+	if got := sumType(marcus.ID, domain.BonusTypeBAIncentive); !almostEqual(got, 118.44) {
+		t.Fatalf("Demo Monthly Marcus BA 3%% = %.2f, want 118.44", got)
+	}
+	if got := sumType(marcus.ID, domain.BonusTypeBAMentorship); !almostEqual(got, 112.80) {
+		t.Fatalf("Demo Monthly Marcus Mentorship 1%% = %.2f, want 112.80", got)
+	}
+	// Ryan: BA 3% = 11280*3%=338.40, Mentorship 1% = 0
+	if got := sumType(ryan.ID, domain.BonusTypeBAIncentive); !almostEqual(got, 338.40) {
+		t.Fatalf("Demo Monthly Ryan BA 3%% = %.2f, want 338.40", got)
+	}
+	if got := sumType(ryan.ID, domain.BonusTypeBAMentorship); !almostEqual(got, 0.00) {
+		t.Fatalf("Demo Monthly Ryan Mentorship 1%% = %.2f, want 0.00", got)
+	}
+}

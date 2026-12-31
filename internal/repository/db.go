@@ -565,5 +565,10 @@ func SeedDefaults(db *gorm.DB) error {
 		db.Model(&domain.ProductVariant{}).Where("image_url = ?", oldURL).Update("image_url", newURL)
 	}
 
+	// 6. Seed rich 13-member 3-branch presentation dataset (idempotent)
+	if err := SeedDemoPresentationData(db); err != nil {
+		return err
+	}
+
 	return nil
 }
